@@ -20,6 +20,11 @@ ENV/
 .coverage
 htmlcov/
 
+# Node / Frontend
+node_modules/
+dist/
+.env.local
+
 # IDE
 .vscode/
 .idea/
