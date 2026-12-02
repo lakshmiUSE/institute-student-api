@@ -1,0 +1,344 @@
+import { useState } from "react";
+import { api } from "../api.js";
+
+export default function ActivitiesPanel({
+  students,
+  courses,
+  batches,
+  enrollments,
+  attendance,
+  onRefresh,
+  onError,
+  onNotice,
+}) {
+  const [attForm, setAttForm] = useState({
+    student_id: "",
+    batch_id: "",
+    date: new Date().toISOString().slice(0, 10),
+    status: "present",
+  });
+  const [feeForm, setFeeForm] = useState({
+    enrollment_id: "",
+    amount_paid: "",
+    payment_method: "upi",
+  });
+  const [feeSummary, setFeeSummary] = useState(null);
+
+  const [examForm, setExamForm] = useState({
+    course_id: "",
+    title: "",
+    exam_date: new Date().toISOString().slice(0, 10),
+    max_marks: "100",
+    passing_marks: "40",
+  });
+  const [markForm, setMarkForm] = useState({
+    exam_id: "",
+    student_id: "",
+    marks_obtained: "",
+  });
+  const [examResults, setExamResults] = useState([]);
+
+  async function handleAttendance(e) {
+    e.preventDefault();
+    try {
+      await api.markAttendance({
+        ...attForm,
+        student_id: Number(attForm.student_id),
+        batch_id: Number(attForm.batch_id),
+      });
+      onNotice("Attendance recorded.");
+      onRefresh();
+    } catch (err) {
+      onError(err.message);
+    }
+  }
+
+  async function handleFeePayment(e) {
+    e.preventDefault();
+    try {
+      await api.recordFeePayment({
+        enrollment_id: Number(feeForm.enrollment_id),
+        amount_paid: Number(feeForm.amount_paid),
+        payment_method: feeForm.payment_method,
+      });
+      const summary = await api.getFeeSummary(Number(feeForm.enrollment_id));
+      setFeeSummary(summary);
+      setFeeForm({ ...feeForm, amount_paid: "" });
+      onNotice("Fee payment recorded.");
+    } catch (err) {
+      onError(err.message);
+    }
+  }
+
+  async function handleCheckFee(enrollmentId) {
+    if (!enrollmentId) return;
+    try {
+      setFeeSummary(await api.getFeeSummary(Number(enrollmentId)));
+    } catch (err) {
+      onError(err.message);
+    }
+  }
+
+  async function handleCreateExam(e) {
+    e.preventDefault();
+    try {
+      const created = await api.createExam({
+        ...examForm,
+        course_id: Number(examForm.course_id),
+        max_marks: Number(examForm.max_marks),
+        passing_marks: Number(examForm.passing_marks),
+      });
+      setMarkForm({ ...markForm, exam_id: String(created.id) });
+      onNotice(`Exam #${created.id} created.`);
+    } catch (err) {
+      onError(err.message);
+    }
+  }
+
+  async function handleRecordMark(e) {
+    e.preventDefault();
+    try {
+      await api.addExamMark(Number(markForm.exam_id), {
+        student_id: Number(markForm.student_id),
+        marks_obtained: Number(markForm.marks_obtained),
+      });
+      const results = await api.listExamResults(Number(markForm.exam_id));
+      setExamResults(results);
+      onNotice("Exam marks recorded.");
+    } catch (err) {
+      onError(err.message);
+    }
+  }
+
+  return (
+    <div className="form-stack" style={{ gap: 20 }}>
+      <div className="grid-2">
+        <section className="panel">
+          <div className="panel-header"><span className="panel-title">Record Attendance</span></div>
+          <form className="form-stack" onSubmit={handleAttendance}>
+            <div className="field">
+              <label>Student</label>
+              <select
+                value={attForm.student_id}
+                onChange={(e) => setAttForm({ ...attForm, student_id: e.target.value })}
+                required
+              >
+                <option value="">Select student</option>
+                {students.map((s) => (
+                  <option key={s.id} value={s.id}>#{s.id} {s.first_name} {s.last_name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Batch</label>
+              <select
+                value={attForm.batch_id}
+                onChange={(e) => setAttForm({ ...attForm, batch_id: e.target.value })}
+                required
+              >
+                <option value="">Select batch</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id}>#{b.id} {b.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Date</label>
+              <input
+                type="date"
+                value={attForm.date}
+                onChange={(e) => setAttForm({ ...attForm, date: e.target.value })}
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Status</label>
+              <select
+                value={attForm.status}
+                onChange={(e) => setAttForm({ ...attForm, status: e.target.value })}
+              >
+                <option value="present">Present</option>
+                <option value="absent">Absent</option>
+                <option value="leave">Leave</option>
+              </select>
+            </div>
+            <button type="submit" className="btn">Mark Attendance</button>
+          </form>
+        </section>
+
+        <section className="panel">
+          <div className="panel-header">
+            <span className="panel-title">Attendance Log</span>
+            <span className="mono" style={{ fontSize: 12 }}>{attendance.length} entries</span>
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Student</th><th>Batch</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {attendance.slice(0, 10).map((a) => (
+                  <tr key={a.id}>
+                    <td className="mono">{a.date}</td>
+                    <td className="mono">#{a.student_id}</td>
+                    <td className="mono">#{a.batch_id}</td>
+                    <td><span className="tag">{a.status.toUpperCase()}</span></td>
+                  </tr>
+                ))}
+                {attendance.length === 0 && (
+                  <tr><td colSpan="4" style={{ color: "#737373" }}>No attendance recorded.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div className="grid-2">
+        <section className="panel">
+          <div className="panel-header"><span className="panel-title">Fee Payment</span></div>
+          <form className="form-stack" onSubmit={handleFeePayment}>
+            <div className="field">
+              <label>Enrollment</label>
+              <select
+                value={feeForm.enrollment_id}
+                onChange={(e) => {
+                  setFeeForm({ ...feeForm, enrollment_id: e.target.value });
+                  handleCheckFee(e.target.value);
+                }}
+                required
+              >
+                <option value="">Select enrollment</option>
+                {enrollments.map((en) => (
+                  <option key={en.id} value={en.id}>
+                    Enrollment #{en.id} (Student #{en.student_id})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Amount Paid</label>
+              <input
+                type="number"
+                step="0.01"
+                value={feeForm.amount_paid}
+                onChange={(e) => setFeeForm({ ...feeForm, amount_paid: e.target.value })}
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Method</label>
+              <select
+                value={feeForm.payment_method}
+                onChange={(e) => setFeeForm({ ...feeForm, payment_method: e.target.value })}
+              >
+                <option value="cash">Cash</option>
+                <option value="upi">UPI</option>
+                <option value="card">Card</option>
+                <option value="bank_transfer">Bank Transfer</option>
+              </select>
+            </div>
+            <button type="submit" className="btn">Record Payment</button>
+          </form>
+
+          {feeSummary && (
+            <div style={{ marginTop: 14, borderTop: "1px solid #d9d9d9", paddingTop: 12 }}>
+              <div className="mono" style={{ fontSize: 12 }}>
+                Course: {feeSummary.course_name} | Total: {feeSummary.total_fee} | Paid:{" "}
+                {feeSummary.total_paid} | Pending: {feeSummary.pending_fee} ({feeSummary.payment_status.toUpperCase()})
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className="panel">
+          <div className="panel-header"><span className="panel-title">Examinations & Marks</span></div>
+          <form className="form-stack" onSubmit={handleCreateExam} style={{ marginBottom: 16 }}>
+            <div className="field">
+              <label>Course</label>
+              <select
+                value={examForm.course_id}
+                onChange={(e) => setExamForm({ ...examForm, course_id: e.target.value })}
+                required
+              >
+                <option value="">Select course</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.code} — {c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Exam Title</label>
+              <input
+                value={examForm.title}
+                onChange={(e) => setExamForm({ ...examForm, title: e.target.value })}
+                placeholder="Mid-Term Assessment"
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-secondary">Create Exam</button>
+          </form>
+
+          <form className="form-stack" onSubmit={handleRecordMark}>
+            <div className="field">
+              <label>Exam ID</label>
+              <input
+                type="number"
+                value={markForm.exam_id}
+                onChange={(e) => setMarkForm({ ...markForm, exam_id: e.target.value })}
+                placeholder="1"
+                required
+              />
+            </div>
+            <div className="field">
+              <label>Student</label>
+              <select
+                value={markForm.student_id}
+                onChange={(e) => setMarkForm({ ...markForm, student_id: e.target.value })}
+                required
+              >
+                <option value="">Select student</option>
+                {students.map((s) => (
+                  <option key={s.id} value={s.id}>#{s.id} {s.first_name} {s.last_name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label>Marks Obtained</label>
+              <input
+                type="number"
+                step="0.5"
+                value={markForm.marks_obtained}
+                onChange={(e) => setMarkForm({ ...markForm, marks_obtained: e.target.value })}
+                required
+              />
+            </div>
+            <button type="submit" className="btn">Record Marks</button>
+          </form>
+
+          {examResults.length > 0 && (
+            <div className="table-wrap" style={{ marginTop: 14 }}>
+              <table>
+                <thead>
+                  <tr><th>Student</th><th>Marks</th><th>%</th><th>Grade</th><th>Result</th></tr>
+                </thead>
+                <tbody>
+                  {examResults.map((r) => (
+                    <tr key={r.id}>
+                      <td className="mono">#{r.student_id}</td>
+                      <td className="mono">{r.marks_obtained}</td>
+                      <td className="mono">{r.percentage}%</td>
+                      <td className="mono">{r.grade}</td>
+                      <td><span className="tag">{r.result_status.toUpperCase()}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+

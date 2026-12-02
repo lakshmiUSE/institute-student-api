@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Institute Student Management System
 
-## Getting Started
+Separated **FastAPI + SQLite** backend and **React (JavaScript)** monochromatic frontend.
 
-First, run the development server:
+## Project Structure
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```text
+student-management-demo/
+├── backend/
+│   ├── app/
+│   │   ├── main.py              # FastAPI app, Swagger UI, CORS, /health
+│   │   ├── database.py          # SQLite engine & SessionLocal
+│   │   ├── models.py            # SQLAlchemy ORM models & relationships
+│   │   ├── schemas.py           # Pydantic validation schemas
+│   │   ├── auth.py              # JWT auth + /api/v1/auth endpoints
+│   │   ├── services.py          # Business logic (enrollments, fees, grading, reports)
+│   │   └── routers/
+│   │       ├── students.py      # Students CRUD & combined report
+│   │       ├── academics.py     # Courses, Batches & Enrollments
+│   │       └── activities.py    # Attendance, Fees & Examinations
+│   ├── tests/
+│   │   ├── conftest.py
+│   │   └── test_api.py
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── api.js
+│   │   ├── index.css            # Monochromatic, zero-gradient UI
+│   │   ├── App.jsx
+│   │   └── components/
+│   ├── package.json
+│   └── .env.example
+└── README.md
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where to View the Backend & Frontend
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Backend (FastAPI + Swagger UI)
+```bash
+cd backend
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+- **API Base URL**: `http://127.0.0.1:8000/api/v1`
+- **Swagger UI**: `http://127.0.0.1:8000/docs`
+- **Health Check**: `http://127.0.0.1:8000/health`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 2. Frontend (React JavaScript)
+```bash
+cd frontend
+npm install
+npm run dev
+```
+- **Frontend URL**: `http://127.0.0.1:5173`
 
-## Learn More
+## Running Backend Tests
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cd backend
+python -m pytest -v
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying to AWS EC2 (Ubuntu)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Open port **8000** (and **5173** if hosting Vite dev, or **80** for built static files) in your EC2 Security Group.
+2. Run the backend on EC2:
+   ```bash
+   cd backend
+   python3 -m venv venv && source venv/bin/activate
+   pip install -r requirements.txt
+   uvicorn app.main:app --host 0.0.0.0 --port 8000
+   ```
+3. View Swagger at **`http://<EC2-PUBLIC-IP>:8000/docs`**.
+4. Point `frontend/.env` (`VITE_API_URL=http://<EC2-PUBLIC-IP>:8000/api/v1`) to your EC2 backend.
