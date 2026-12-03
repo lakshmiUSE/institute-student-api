@@ -26,7 +26,7 @@ student-management-demo/
 ├── frontend/
 │   ├── src/
 │   │   ├── api.js
-│   │   ├── index.css            # Monochromatic, zero-gradient UI
+│   │   ├── index.css            
 │   │   ├── App.jsx
 │   │   └── components/
 │   ├── package.json
