@@ -6,7 +6,7 @@ from sqlalchemy import inspect, text
 
 from app.auth import router as auth_router
 from app.database import Base, engine
-from app.routers import academics, activities, students
+from app.routers import academics, activities, student_portal, students
 
 
 @asynccontextmanager
@@ -18,6 +18,11 @@ async def lifespan(_app: FastAPI):
         if "transaction_number" not in cols:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE fee_payments ADD COLUMN transaction_number VARCHAR(100)"))
+    if inspector.has_table("students"):
+        cols = {c["name"] for c in inspector.get_columns("students")}
+        if "hashed_password" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE students ADD COLUMN hashed_password VARCHAR(255)"))
     yield
 
 
@@ -46,6 +51,7 @@ app.include_router(auth_router, prefix=API_PREFIX)
 app.include_router(students.router, prefix=API_PREFIX)
 app.include_router(academics.router, prefix=API_PREFIX)
 app.include_router(activities.router, prefix=API_PREFIX)
+app.include_router(student_portal.router, prefix=API_PREFIX)
 
 
 @app.get("/", include_in_schema=False)

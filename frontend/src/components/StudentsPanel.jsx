@@ -8,14 +8,19 @@ export default function StudentsPanel({ students, onRefresh, onError, onNotice }
     email: "",
     phone: "",
     address: "",
+    password: "",
   });
   const [report, setReport] = useState(null);
 
   async function handleCreate(e) {
     e.preventDefault();
     try {
-      await api.createStudent(form);
-      setForm({ first_name: "", last_name: "", email: "", phone: "", address: "" });
+      const payload = { ...form };
+      if (!payload.password.trim()) {
+        delete payload.password;
+      }
+      await api.createStudent(payload);
+      setForm({ first_name: "", last_name: "", email: "", phone: "", address: "", password: "" });
       onNotice("Student registered.");
       onRefresh();
     } catch (err) {
@@ -93,6 +98,16 @@ export default function StudentsPanel({ students, onRefresh, onError, onNotice }
               <input
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label>Login Password (optional, min 6 chars)</label>
+              <input
+                type="password"
+                minLength={6}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="Set password for student portal login"
               />
             </div>
             <button type="submit" className="btn">Save Student</button>

@@ -33,6 +33,16 @@ class StudentCreate(BaseModel):
     email: str = Field(..., pattern=EMAIL_REGEX, examples=["aarav@example.com"])
     phone: str = Field(..., min_length=7, max_length=20, examples=["9876543210"])
     address: str | None = Field(None, examples=["Bengaluru"])
+    password: str | None = Field(None, min_length=6, max_length=128, examples=["StudentPass123"])
+
+
+class StudentRegister(BaseModel):
+    first_name: str = Field(..., min_length=1, max_length=80, examples=["Aarav"])
+    last_name: str = Field(..., min_length=1, max_length=80, examples=["Sharma"])
+    email: str = Field(..., pattern=EMAIL_REGEX, examples=["aarav@example.com"])
+    phone: str = Field(..., min_length=7, max_length=20, examples=["9876543210"])
+    address: str | None = Field(None, examples=["Bengaluru"])
+    password: str = Field(..., min_length=6, max_length=128, examples=["StudentPass123"])
 
 
 class StudentUpdate(BaseModel):
@@ -42,6 +52,7 @@ class StudentUpdate(BaseModel):
     phone: str | None = Field(None, min_length=7, max_length=20)
     address: str | None = None
     is_active: bool | None = None
+    password: str | None = Field(None, min_length=6, max_length=128)
 
 
 class StudentResponse(BaseModel):

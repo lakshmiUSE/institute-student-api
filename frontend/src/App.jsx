@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, getToken, setToken } from "./api.js";
+import { api, getRole, getToken, setRole, setToken } from "./api.js";
 import AuthGate from "./components/AuthGate.jsx";
 import StudentsPanel from "./components/StudentsPanel.jsx";
 import AcademicsPanel from "./components/AcademicsPanel.jsx";
 import ActivitiesPanel from "./components/ActivitiesPanel.jsx";
+import StudentPortal from "./components/StudentPortal.jsx";
 
 export default function App() {
   const [authed, setAuthed] = useState(Boolean(getToken()));
+  const [role, setCurrentRole] = useState(getRole());
   const [tab, setTab] = useState("students");
   const [toasts, setToasts] = useState([]);
 
@@ -16,6 +18,13 @@ export default function App() {
   const [enrollments, setEnrollments] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [feePayments, setFeePayments] = useState([]);
+
+  const [studentProfile, setStudentProfile] = useState(null);
+  const [studentEnrollments, setStudentEnrollments] = useState([]);
+  const [studentAttendance, setStudentAttendance] = useState([]);
+  const [studentFees, setStudentFees] = useState(null);
+  const [studentExamResults, setStudentExamResults] = useState([]);
+  const [studentReport, setStudentReport] = useState(null);
 
   const pushToast = useCallback((message, type = "notice") => {
     const id = Date.now() + Math.random();
@@ -32,6 +41,23 @@ export default function App() {
   const refreshAll = useCallback(async () => {
     if (!getToken()) return;
     try {
+      if (getRole() === "student") {
+        const [me, en, at, fe, ex, rep] = await Promise.all([
+          api.getStudentMe(),
+          api.getStudentEnrollments(),
+          api.getStudentAttendance(),
+          api.getStudentFees(),
+          api.getStudentExamResults(),
+          api.getStudentReportSelf(),
+        ]);
+        setStudentProfile(me);
+        setStudentEnrollments(en);
+        setStudentAttendance(at);
+        setStudentFees(fe);
+        setStudentExamResults(ex);
+        setStudentReport(rep);
+        return;
+      }
       const [st, co, ba, en, at, fp] = await Promise.all([
         api.listStudents(),
         api.listCourses(),
@@ -49,6 +75,7 @@ export default function App() {
     } catch (err) {
       if (err.message.toLowerCase().includes("credentials")) {
         setToken("");
+        setRole("");
         setAuthed(false);
       } else {
         pushToast(err.message, "error");
@@ -63,7 +90,14 @@ export default function App() {
   }, [authed, refreshAll]);
 
   if (!authed) {
-    return <AuthGate onAuthenticated={() => setAuthed(true)} />;
+    return (
+      <AuthGate
+        onAuthenticated={(nextRole) => {
+          setCurrentRole(nextRole);
+          setAuthed(true);
+        }}
+      />
+    );
   }
 
   return (
@@ -82,6 +116,7 @@ export default function App() {
             className="btn btn-secondary btn-sm"
             onClick={() => {
               setToken("");
+              setRole("");
               setAuthed(false);
             }}
           >
@@ -90,32 +125,48 @@ export default function App() {
         </div>
       </header>
 
-      <nav className="nav-strip">
-        <button
-          type="button"
-          className={`nav-tab ${tab === "students" ? "active" : ""}`}
-          onClick={() => setTab("students")}
-        >
-          Students & Reports
-        </button>
-        <button
-          type="button"
-          className={`nav-tab ${tab === "academics" ? "active" : ""}`}
-          onClick={() => setTab("academics")}
-        >
-          Courses, Batches & Enrollments
-        </button>
-        <button
-          type="button"
-          className={`nav-tab ${tab === "activities" ? "active" : ""}`}
-          onClick={() => setTab("activities")}
-        >
-          Attendance, Fees & Exams
-        </button>
-      </nav>
+      {role === "admin" && (
+        <nav className="nav-strip">
+          <button
+            type="button"
+            className={`nav-tab ${tab === "students" ? "active" : ""}`}
+            onClick={() => setTab("students")}
+          >
+            Students & Reports
+          </button>
+          <button
+            type="button"
+            className={`nav-tab ${tab === "academics" ? "active" : ""}`}
+            onClick={() => setTab("academics")}
+          >
+            Courses, Batches & Enrollments
+          </button>
+          <button
+            type="button"
+            className={`nav-tab ${tab === "activities" ? "active" : ""}`}
+            onClick={() => setTab("activities")}
+          >
+            Attendance, Fees & Exams
+          </button>
+        </nav>
+      )}
 
       <main className="main-content">
-        {tab === "students" && (
+        {role === "student" ? (
+          <StudentPortal
+            profile={studentProfile}
+            enrollments={studentEnrollments}
+            attendance={studentAttendance}
+            fees={studentFees}
+            examResults={studentExamResults}
+            report={studentReport}
+            onRefresh={refreshAll}
+            onError={(msg) => pushToast(msg, "error")}
+            onNotice={(msg) => pushToast(msg, "notice")}
+          />
+        ) : (
+          <>
+            {tab === "students" && (
           <StudentsPanel
             students={students}
             onRefresh={refreshAll}
@@ -148,6 +199,8 @@ export default function App() {
             onError={(msg) => pushToast(msg, "error")}
             onNotice={(msg) => pushToast(msg, "notice")}
           />
+        )}
+          </>
         )}
       </main>
 

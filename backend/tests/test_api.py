@@ -141,3 +141,103 @@ def test_end_to_end_institute_workflow(client, auth_headers):
     assert data["fee_summary"][0]["pending_fee"] == 6000.0
     assert data["exam_performance"][0]["grade"] == "A"
 
+
+def test_student_auth_and_portal_apis(client, auth_headers):
+    # Admin creates a student with a login password
+    student_res = client.post(
+        "/api/v1/students",
+        headers=auth_headers,
+        json={
+            "first_name": "Rohan",
+            "last_name": "Verma",
+            "email": "rohan@example.com",
+            "phone": "9876511111",
+            "password": "StudentPass123",
+        },
+    )
+    assert student_res.status_code == 201
+    sid = student_res.json()["id"]
+
+    cid = client.post(
+        "/api/v1/courses",
+        headers=auth_headers,
+        json={"code": "JS201", "name": "React Fundamentals", "duration_weeks": 6, "fee_amount": 8000.0},
+    ).json()["id"]
+
+    bid = client.post(
+        "/api/v1/batches",
+        headers=auth_headers,
+        json={
+            "course_id": cid,
+            "name": "Evening B",
+            "trainer_name": "Anil Rao",
+            "schedule": "Mon-Wed 18:00-20:00",
+            "start_date": "2026-02-01",
+            "max_capacity": 15,
+        },
+    ).json()["id"]
+
+    eid = client.post(
+        "/api/v1/enrollments",
+        headers=auth_headers,
+        json={"student_id": sid, "course_id": cid, "batch_id": bid},
+    ).json()["id"]
+
+    # Student logs in using email as username
+    login_res = client.post(
+        "/api/v1/auth/student/login",
+        data={"username": "rohan@example.com", "password": "StudentPass123"},
+    )
+    assert login_res.status_code == 200
+    student_headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
+
+    # Student cannot access admin-only endpoints
+    assert client.get("/api/v1/students", headers=student_headers).status_code == 401
+
+    # Student accesses portal endpoints
+    assert client.get("/api/v1/student/me", headers=student_headers).json()["email"] == "rohan@example.com"
+    assert len(client.get("/api/v1/student/enrollments", headers=student_headers).json()) == 1
+
+    # Student pays their own fee with UPI + transaction number
+    pay_res = client.post(
+        "/api/v1/student/fees/payments",
+        headers=student_headers,
+        json={
+            "enrollment_id": eid,
+            "amount_paid": 3000.0,
+            "payment_method": "upi",
+            "transaction_number": "UPI-ROHAN-001",
+        },
+    )
+    assert pay_res.status_code == 201
+    assert pay_res.json()["transaction_number"] == "UPI-ROHAN-001"
+
+    fees_res = client.get("/api/v1/student/fees", headers=student_headers)
+    assert fees_res.status_code == 200
+    assert fees_res.json()["summaries"][0]["pending_fee"] == 5000.0
+    assert fees_res.json()["payments"][0]["transaction_number"] == "UPI-ROHAN-001"
+
+    # Self-registered second student cannot pay first student's enrollment
+    reg_res = client.post(
+        "/api/v1/auth/student/register",
+        json={
+            "first_name": "Meera",
+            "last_name": "Nair",
+            "email": "meera@example.com",
+            "phone": "9876522222",
+            "password": "MeeraPass123",
+        },
+    )
+    assert reg_res.status_code == 201
+    meera_login = client.post(
+        "/api/v1/auth/student/login",
+        data={"username": "meera@example.com", "password": "MeeraPass123"},
+    )
+    meera_headers = {"Authorization": f"Bearer {meera_login.json()['access_token']}"}
+    forbidden_pay = client.post(
+        "/api/v1/student/fees/payments",
+        headers=meera_headers,
+        json={"enrollment_id": eid, "amount_paid": 1000.0, "payment_method": "cash"},
+    )
+    assert forbidden_pay.status_code == 403
+

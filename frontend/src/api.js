@@ -12,6 +12,18 @@ export function setToken(token) {
   }
 }
 
+export function getRole() {
+  return localStorage.getItem("ims_role") || "admin";
+}
+
+export function setRole(role) {
+  if (role) {
+    localStorage.setItem("ims_role", role);
+  } else {
+    localStorage.removeItem("ims_role");
+  }
+}
+
 async function request(path, options = {}) {
   const token = getToken();
   const headers = { ...(options.headers || {}) };
@@ -43,6 +55,15 @@ export const api = {
     request("/auth/login", {
       method: "POST",
       body: new URLSearchParams({ username, password }),
+    }),
+
+  registerStudentAccount: (payload) =>
+    request("/auth/student/register", { method: "POST", body: JSON.stringify(payload) }),
+
+  loginStudent: (email, password) =>
+    request("/auth/student/login", {
+      method: "POST",
+      body: new URLSearchParams({ username: email, password }),
     }),
 
   // Students & Reports
@@ -78,5 +99,15 @@ export const api = {
   addExamMark: (examId, payload) =>
     request(`/examinations/${examId}/marks`, { method: "POST", body: JSON.stringify(payload) }),
   listExamResults: (examId) => request(`/examinations/${examId}/results`),
+
+  // Student Portal
+  getStudentMe: () => request("/student/me"),
+  getStudentEnrollments: () => request("/student/enrollments"),
+  getStudentAttendance: () => request("/student/attendance"),
+  getStudentFees: () => request("/student/fees"),
+  payStudentFee: (payload) =>
+    request("/student/fees/payments", { method: "POST", body: JSON.stringify(payload) }),
+  getStudentExamResults: () => request("/student/exams/results"),
+  getStudentReportSelf: () => request("/student/report"),
 };
 

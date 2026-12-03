@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_admin
+from app.auth import get_current_admin, hash_password
 from app.database import get_db
 from app.models import Student
 from app.schemas import StudentCreate, StudentResponse, StudentUpdate
@@ -19,7 +19,9 @@ def register_student(payload: StudentCreate, db: Session = Depends(get_db)):
     """Register a new student."""
     if db.query(Student).filter(Student.email == payload.email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
-    student = Student(**payload.model_dump())
+    data = payload.model_dump()
+    password = data.pop("password", None)
+    student = Student(**data, hashed_password=hash_password(password) if password else None)
     db.add(student)
     db.commit()
     db.refresh(student)
@@ -49,6 +51,9 @@ def update_student(student_id: int, payload: StudentUpdate, db: Session = Depend
     if "email" in updates and updates["email"] != student.email:
         if db.query(Student).filter(Student.email == updates["email"]).first():
             raise HTTPException(status_code=409, detail="Email already registered")
+    password = updates.pop("password", None)
+    if password is not None:
+        student.hashed_password = hash_password(password)
     for k, v in updates.items():
         setattr(student, k, v)
     db.commit()
