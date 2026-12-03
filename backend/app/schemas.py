@@ -152,6 +152,7 @@ class FeePaymentCreate(BaseModel):
     enrollment_id: int = Field(..., gt=0, examples=[1])
     amount_paid: float = Field(..., gt=0, examples=[5000.0])
     payment_method: str = Field("cash", examples=["upi"])
+    transaction_number: str | None = Field(None, max_length=100, examples=["TXN123456789"])
 
 
 class FeePaymentResponse(BaseModel):
@@ -161,6 +162,8 @@ class FeePaymentResponse(BaseModel):
     amount_paid: float
     payment_date: dt.date
     payment_method: str
+    transaction_number: str | None = None
+
     model_config = ConfigDict(from_attributes=True)
 
 

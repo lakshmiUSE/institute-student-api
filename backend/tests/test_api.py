@@ -85,14 +85,23 @@ def test_end_to_end_institute_workflow(client, auth_headers):
     )
 
     # Fees: pay 4000 out of 10000 => partial, pending 6000
-    assert (
-        client.post(
-            "/api/v1/fees/payments",
-            headers=auth_headers,
-            json={"enrollment_id": eid, "amount_paid": 4000.0, "payment_method": "upi"},
-        ).status_code
-        == 201
+    pay_res = client.post(
+        "/api/v1/fees/payments",
+        headers=auth_headers,
+        json={
+            "enrollment_id": eid,
+            "amount_paid": 4000.0,
+            "payment_method": "upi",
+            "transaction_number": "UPI-99887766",
+        },
     )
+    assert pay_res.status_code == 201
+    assert pay_res.json()["transaction_number"] == "UPI-99887766"
+
+    payments_list = client.get(f"/api/v1/fees/payments?enrollment_id={eid}", headers=auth_headers)
+    assert payments_list.status_code == 200
+    assert payments_list.json()[0]["transaction_number"] == "UPI-99887766"
+
     assert (
         client.post(
             "/api/v1/fees/payments",

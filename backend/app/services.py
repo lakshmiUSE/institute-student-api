@@ -107,11 +107,16 @@ def record_fee_payment(db: Session, payload: FeePaymentCreate) -> FeePayment:
         pending = max(total_fee - already_paid, 0.0)
         raise HTTPException(status_code=400, detail=f"Overpayment: pending fee is {pending:.2f}")
 
+    txn_number = payload.transaction_number.strip() if payload.transaction_number else None
+    if payload.payment_method == "cash":
+        txn_number = None
+
     payment = FeePayment(
         enrollment_id=enrollment.id,
         student_id=enrollment.student_id,
         amount_paid=payload.amount_paid,
         payment_method=payload.payment_method,
+        transaction_number=txn_number or None,
     )
     db.add(payment)
     db.commit()

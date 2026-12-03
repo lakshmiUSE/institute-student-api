@@ -7,6 +7,7 @@ export default function ActivitiesPanel({
   batches,
   enrollments,
   attendance,
+  feePayments = [],
   onRefresh,
   onError,
   onNotice,
@@ -21,8 +22,12 @@ export default function ActivitiesPanel({
     enrollment_id: "",
     amount_paid: "",
     payment_method: "upi",
+    transaction_number: "",
   });
   const [feeSummary, setFeeSummary] = useState(null);
+  const needsTransactionNumber = ["upi", "card", "bank_transfer"].includes(
+    feeForm.payment_method
+  );
 
   const [examForm, setExamForm] = useState({
     course_id: "",
@@ -60,11 +65,15 @@ export default function ActivitiesPanel({
         enrollment_id: Number(feeForm.enrollment_id),
         amount_paid: Number(feeForm.amount_paid),
         payment_method: feeForm.payment_method,
+        transaction_number: needsTransactionNumber
+          ? feeForm.transaction_number.trim()
+          : null,
       });
       const summary = await api.getFeeSummary(Number(feeForm.enrollment_id));
       setFeeSummary(summary);
-      setFeeForm({ ...feeForm, amount_paid: "" });
+      setFeeForm({ ...feeForm, amount_paid: "", transaction_number: "" });
       onNotice("Fee payment recorded.");
+      onRefresh();
     } catch (err) {
       onError(err.message);
     }
@@ -230,7 +239,14 @@ export default function ActivitiesPanel({
               <label>Method</label>
               <select
                 value={feeForm.payment_method}
-                onChange={(e) => setFeeForm({ ...feeForm, payment_method: e.target.value })}
+                onChange={(e) =>
+                  setFeeForm({
+                    ...feeForm,
+                    payment_method: e.target.value,
+                    transaction_number:
+                      e.target.value === "cash" ? "" : feeForm.transaction_number,
+                  })
+                }
               >
                 <option value="cash">Cash</option>
                 <option value="upi">UPI</option>
@@ -238,6 +254,21 @@ export default function ActivitiesPanel({
                 <option value="bank_transfer">Bank Transfer</option>
               </select>
             </div>
+            {needsTransactionNumber && (
+              <div className="field">
+                <label>Transaction Number</label>
+                <input
+                  type="text"
+                  value={feeForm.transaction_number}
+                  onChange={(e) =>
+                    setFeeForm({ ...feeForm, transaction_number: e.target.value })
+                  }
+                  placeholder="Enter UPI / Card / Bank transaction number"
+                  maxLength={100}
+                  required
+                />
+              </div>
+            )}
             <button type="submit" className="btn">Record Payment</button>
           </form>
 
@@ -249,6 +280,36 @@ export default function ActivitiesPanel({
               </div>
             </div>
           )}
+
+          <div className="table-wrap" style={{ marginTop: 14 }}>
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Enrollment</th>
+                  <th>Student</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Transaction Number</th>
+                </tr>
+              </thead>
+              <tbody>
+                {feePayments.slice(0, 10).map((p) => (
+                  <tr key={p.id}>
+                    <td className="mono">{p.payment_date}</td>
+                    <td className="mono">#{p.enrollment_id}</td>
+                    <td className="mono">#{p.student_id}</td>
+                    <td className="mono">{p.amount_paid}</td>
+                    <td><span className="tag">{p.payment_method.toUpperCase()}</span></td>
+                    <td className="mono">{p.transaction_number || "—"}</td>
+                  </tr>
+                ))}
+                {feePayments.length === 0 && (
+                  <tr><td colSpan="6" style={{ color: "#737373" }}>No fee payments recorded.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section className="panel">

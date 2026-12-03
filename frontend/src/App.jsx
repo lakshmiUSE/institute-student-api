@@ -15,6 +15,7 @@ export default function App() {
   const [batches, setBatches] = useState([]);
   const [enrollments, setEnrollments] = useState([]);
   const [attendance, setAttendance] = useState([]);
+  const [feePayments, setFeePayments] = useState([]);
 
   const pushToast = useCallback((message, type = "notice") => {
     const id = Date.now() + Math.random();
@@ -31,18 +32,20 @@ export default function App() {
   const refreshAll = useCallback(async () => {
     if (!getToken()) return;
     try {
-      const [st, co, ba, en, at] = await Promise.all([
+      const [st, co, ba, en, at, fp] = await Promise.all([
         api.listStudents(),
         api.listCourses(),
         api.listBatches(),
         api.listEnrollments(),
         api.listAttendance(),
+        api.listFeePayments(),
       ]);
       setStudents(st);
       setCourses(co);
       setBatches(ba);
       setEnrollments(en);
       setAttendance(at);
+      setFeePayments(fp);
     } catch (err) {
       if (err.message.toLowerCase().includes("credentials")) {
         setToken("");
@@ -140,6 +143,7 @@ export default function App() {
             batches={batches}
             enrollments={enrollments}
             attendance={attendance}
+            feePayments={feePayments}
             onRefresh={refreshAll}
             onError={(msg) => pushToast(msg, "error")}
             onNotice={(msg) => pushToast(msg, "notice")}

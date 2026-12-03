@@ -69,6 +69,7 @@ export const api = {
   listAttendance: () => request("/attendance"),
   markAttendance: (payload) =>
     request("/attendance", { method: "POST", body: JSON.stringify(payload) }),
+  listFeePayments: () => request("/fees/payments"),
   recordFeePayment: (payload) =>
     request("/fees/payments", { method: "POST", body: JSON.stringify(payload) }),
   getFeeSummary: (enrollmentId) => request(`/fees/enrollments/${enrollmentId}`),

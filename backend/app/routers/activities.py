@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_admin
 from app.database import get_db
-from app.models import Attendance, Course, ExamMark, Examination
+from app.models import Attendance, Course, ExamMark, Examination, FeePayment
 from app.schemas import (
     AttendanceCreate,
     AttendanceResponse,
@@ -54,6 +54,15 @@ def list_attendance(
 def pay_fee(payload: FeePaymentCreate, db: Session = Depends(get_db)):
     """Record a student fee payment."""
     return record_fee_payment(db, payload)
+
+
+@router.get("/fees/payments", response_model=list[FeePaymentResponse])
+def list_fee_payments(enrollment_id: int | None = None, db: Session = Depends(get_db)):
+    """List fee payment records."""
+    q = db.query(FeePayment)
+    if enrollment_id is not None:
+        q = q.filter(FeePayment.enrollment_id == enrollment_id)
+    return q.order_by(FeePayment.id.desc()).all()
 
 
 @router.get("/fees/enrollments/{enrollment_id}")

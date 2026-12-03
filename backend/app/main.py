@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
+from sqlalchemy import inspect, text
 
 from app.auth import router as auth_router
 from app.database import Base, engine
@@ -11,6 +12,12 @@ from app.routers import academics, activities, students
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    inspector = inspect(engine)
+    if inspector.has_table("fee_payments"):
+        cols = {c["name"] for c in inspector.get_columns("fee_payments")}
+        if "transaction_number" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE fee_payments ADD COLUMN transaction_number VARCHAR(100)"))
     yield
 
 

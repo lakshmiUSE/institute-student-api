@@ -133,6 +133,7 @@ class FeePayment(Base):
     amount_paid: Mapped[float] = mapped_column(Float, nullable=False)
     payment_date: Mapped[date] = mapped_column(Date, default=date.today, nullable=False)
     payment_method: Mapped[str] = mapped_column(String(30), default="cash", nullable=False)
+    transaction_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     enrollment: Mapped["Enrollment"] = relationship(back_populates="fee_payments")
     student: Mapped["Student"] = relationship(back_populates="fee_payments")
