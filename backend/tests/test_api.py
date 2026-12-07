@@ -157,6 +157,8 @@ def test_student_auth_and_portal_apis(client, auth_headers):
     )
     assert student_res.status_code == 201
     sid = student_res.json()["id"]
+    student_code = student_res.json()["student_code"]
+    assert student_code == f"STU-{sid:04d}"
 
     cid = client.post(
         "/api/v1/courses",
@@ -183,10 +185,10 @@ def test_student_auth_and_portal_apis(client, auth_headers):
         json={"student_id": sid, "course_id": cid, "batch_id": bid},
     ).json()["id"]
 
-    # Student logs in using email as username
+    # Student logs in using STU code and remember_me
     login_res = client.post(
         "/api/v1/auth/student/login",
-        data={"username": "rohan@example.com", "password": "StudentPass123"},
+        data={"username": student_code, "password": "StudentPass123", "remember_me": "true"},
     )
     assert login_res.status_code == 200
     student_headers = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
@@ -240,4 +242,23 @@ def test_student_auth_and_portal_apis(client, auth_headers):
         json={"enrollment_id": eid, "amount_paid": 1000.0, "payment_method": "cash"},
     )
     assert forbidden_pay.status_code == 403
+
+    # Forgot password: wrong email rejected, matching email resets password
+    bad_reset = client.post(
+        "/api/v1/auth/student/forgot-password",
+        json={"student_id": student_code, "email": "wrong@example.com", "new_password": "NewPass123"},
+    )
+    assert bad_reset.status_code == 400
+
+    good_reset = client.post(
+        "/api/v1/auth/student/forgot-password",
+        json={"student_id": student_code, "email": "rohan@example.com", "new_password": "NewPass123"},
+    )
+    assert good_reset.status_code == 200
+
+    relogin = client.post(
+        "/api/v1/auth/student/login",
+        data={"username": str(sid), "password": "NewPass123"},
+    )
+    assert relogin.status_code == 200
 

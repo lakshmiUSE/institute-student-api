@@ -134,7 +134,7 @@ export default function StudentsPanel({ students, onRefresh, onError, onNotice }
               <tbody>
                 {students.map((s) => (
                   <tr key={s.id}>
-                    <td className="mono">{s.id}</td>
+                    <td className="mono">{s.student_code || `#${s.id}`}</td>
                     <td>{s.first_name} {s.last_name}</td>
                     <td className="mono">{s.email}</td>
                     <td className="mono">{s.phone}</td>

@@ -23,6 +23,9 @@ def register_student(payload: StudentCreate, db: Session = Depends(get_db)):
     password = data.pop("password", None)
     student = Student(**data, hashed_password=hash_password(password) if password else None)
     db.add(student)
+    db.flush()
+    if not student.student_code:
+        student.student_code = f"STU-{student.id:04d}"
     db.commit()
     db.refresh(student)
     return student

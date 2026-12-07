@@ -45,6 +45,12 @@ class StudentRegister(BaseModel):
     password: str = Field(..., min_length=6, max_length=128, examples=["StudentPass123"])
 
 
+class StudentForgotPassword(BaseModel):
+    student_id: str = Field(..., min_length=1, max_length=120, examples=["STU-0001"])
+    email: str = Field(..., pattern=EMAIL_REGEX, examples=["aarav@example.com"])
+    new_password: str = Field(..., min_length=6, max_length=128, examples=["NewPass123"])
+
+
 class StudentUpdate(BaseModel):
     first_name: str | None = Field(None, min_length=1, max_length=80)
     last_name: str | None = Field(None, min_length=1, max_length=80)
@@ -57,6 +63,7 @@ class StudentUpdate(BaseModel):
 
 class StudentResponse(BaseModel):
     id: int
+    student_code: str | None = None
     first_name: str
     last_name: str
     email: str
