@@ -1,154 +1,229 @@
 # Frontend Codebase Documentation
 
-This document explains every source file in `frontend/src/`, including its purpose, every function/component (inputs, state, return/render behavior, and how requests flow to the FastAPI + Supabase backend), and why it is used.
+This document explains every source file in `frontend/src/`, organized into shared components, `admin/` modules, and `student/` modules, using a flat, zero-gradient **VDAC for Tech Hunters** design.
+
+## How to Run the Frontend
+
+```powershell
+cd d:\student-management-demo\frontend
+npm install
+npm run dev
+```
+- **Frontend URL:** `http://127.0.0.1:5173`
+- **Production Build:** `npm run build` (outputs to `frontend/dist/`)
+
+*(Make sure the backend is running on `http://127.0.0.1:8000` before signing in.)*
 
 ---
 
-### 1. React Application Entry Point
+### 1. Entry Point & Shared Core
 
 **File name:** `frontend/src/main.jsx`
 
 **Purpose:**
-Mounts the root React component (`App`) into the DOM element `#root` inside `React.StrictMode` and imports global styles from `index.css`.
-- **Execution flow:** `createRoot(document.getElementById("root")).render(<StrictMode><App /></StrictMode>)`.
+Mounts the root `App` component into `#root` inside `React.StrictMode` and imports `index.css`.
 
 **Why we used it:**
-Standard Vite + React 18/19 entry point that initializes the component tree and attaches global CSS once.
+Standard Vite + React entry point.
 
 ---
-
-### 2. API Client & Token Storage
 
 **File name:** `frontend/src/api.js`
 
 **Purpose:**
-Centralizes all HTTP calls to the FastAPI backend (`VITE_API_URL` or `http://127.0.0.1:8000/api/v1`) and manages JWT + role persistence across `localStorage` (when **Remember Me** is checked) and `sessionStorage` (when unchecked).
-- **Storage helpers:**
-  - `getToken()` / `setToken(token, remember = true)`: Reads/writes `ims_token`.
-  - `getRole()` / `setRole(role, remember = true)`: Reads/writes `ims_role` (`"admin"` or `"student"`).
-- **`request(path, options = {})`**:
-  - **Takes:** Relative API `path` and `fetch` `options`.
-  - **Returns:** Parsed JSON response (or throws `Error` with backend `detail` message on non-2xx responses).
-  - **Flow:** Attaches `Authorization: Bearer <token>`, sets `Content-Type: application/json` for JSON bodies (leaving `URLSearchParams` form-encoded for OAuth2 login endpoints), calls `fetch`, and handles errors uniformly.
-- **`api` object methods:**
-  - **Auth:** `registerAdmin`, `loginAdmin`, `registerStudentAccount`, `loginStudent(studentId, password, rememberMe)`, `forgotStudentPassword`.
-  - **Admin Students:** `listStudents`, `createStudent`, `updateStudent`, `deactivateStudent`, `getStudentReport`.
-  - **Admin Academics:** `listCourses`, `createCourse`, `listBatches`, `createBatch`, `listEnrollments`, `createEnrollment`.
-  - **Admin Activities:** `listAttendance`, `markAttendance`, `listFeePayments`, `recordFeePayment`, `getFeeSummary`, `createExam`, `addExamMark`, `listExamResults`.
-  - **Student Portal:** `getStudentMe`, `getStudentEnrollments`, `getStudentAttendance`, `getStudentFees`, `payStudentFee`, `getStudentExamResults`, `getStudentReportSelf`.
+Centralizes all HTTP calls to the FastAPI backend (`VITE_API_URL` or `http://127.0.0.1:8000/api/v1`) and manages JWT + role storage (`localStorage` when **Remember Me** is checked, `sessionStorage` when unchecked).
+- **Storage helpers:** `getToken`, `setToken`, `getRole`, `setRole`.
+- **`request(path, options)`:** Attaches `Authorization: Bearer <token>`, parses JSON, and throws readable backend errors.
+- **Endpoints:** Auth (`registerAdmin`, `loginAdmin`, `registerStudentAccount`, `loginStudent`, `forgotStudentPassword`), Admin (`listStudents`, `createStudent`, `updateStudent`, `deactivateStudent`, `getStudentReport`, `listCourses`, `createCourse`, `listBatches`, `createBatch`, `listEnrollments`, `createEnrollment`, `listAttendance`, `markAttendance`, `listFeePayments`, `recordFeePayment`, `getFeeSummary`, `createExam`, `addExamMark`, `listExamResults`), and Student Portal (`getStudentDashboard`, `getStudentMe`, `updateStudentMe`, `getStudentCourses`, `getStudentAttendance`, `getStudentFees`, `payStudentFee`, `getStudentExaminations`, `getStudentExamResults`, `getStudentNotifications`, `getStudentReportSelf`).
 
 **Why we used it:**
-Avoids repeating `fetch`, base URLs, auth headers, and error parsing across components.
+Keeps all API URLs, headers, and error handling in one place.
 
 ---
-
-### 3. Root Application Shell & Role Routing
 
 **File name:** `frontend/src/App.jsx`
 
 **Purpose:**
-Controls authentication state, role-based view switching (`admin` vs `student`), global data loading, and toast notifications.
-- **State:** `authed`, `role`, `tab` (`"students"`, `"academics"`, `"activities"`), `toasts`, admin data lists (`students`, `courses`, `batches`, `enrollments`, `attendance`, `feePayments`), and student portal data (`studentProfile`, `studentEnrollments`, `studentAttendance`, `studentFees`, `studentExamResults`, `studentReport`).
-- **`pushToast(message, type)` / `dismissToast(id)`**: Displays auto-dismissing (4s) notice/error banners.
-- **`refreshAll()`**: Checks `getRole()`. If `"student"`, fetches all 6 `/student/*` endpoints in parallel; if `"admin"`, fetches students, courses, batches, enrollments, attendance, and fee payments in parallel. Clears tokens and signs out automatically if the backend rejects expired/invalid credentials.
-- **Render flow:** Renders `<AuthGate />` when unauthenticated; otherwise renders the top bar (`Refresh`, `Sign Out`), either `<StudentPortal />` (for students) or the 3-tab admin workspace (`StudentsPanel`, `AcademicsPanel`, `ActivitiesPanel`).
+Root component managing authentication state, role-based routing (`admin` vs `student`), parallel data fetching (`refreshAll`), and toast notifications.
+- Renders `<AuthGate />` when logged out.
+- Renders `<StudentLayout />` + active `student/` tab when `role === "student"`.
+- Renders `<AdminLayout />` + active `admin/` tab when `role === "admin"`.
 
 **Why we used it:**
-Keeps shared data fetching and role-based navigation in one place so child panels stay focused on their forms and tables.
+Keeps global state and role switching simple and easy to follow.
 
 ---
-
-### 4. Authentication Gate (Admin & Student)
-
-**File name:** `frontend/src/components/AuthGate.jsx`
-
-**Purpose:**
-Renders the login, registration, and student password-reset card before entering the app.
-- **Props:** `onAuthenticated(nextRole)` callback invoked after successful login.
-- **State:** `role` (`"admin"` | `"student"`), `mode` (`"login"` | `"register"` | `"forgot"`), form fields (`username`, `studentId`, `firstName`, `lastName`, `email`, `phone`, `address`, `password`, `newPassword`), `rememberMe`, `showPassword`, `error`, `notice`.
-- **`handleSubmit(e)`**:
-  - **Admin mode:** Calls `api.registerAdmin` (register) or `api.loginAdmin` (login), stores `"admin"` role + token, and notifies `App`.
-  - **Student mode:**
-    - `register`: Calls `api.registerStudentAccount`, receives auto-generated `student_code` (e.g. `STU-0001`), pre-fills `studentId`, and switches to login.
-    - `forgot`: Calls `api.forgotStudentPassword` with Student ID + registered email + new password.
-    - `login`: Calls `api.loginStudent(studentId, password, rememberMe)`, stores `"student"` role + token in `localStorage` or `sessionStorage`, and notifies `App`.
-
-**Why we used it:**
-Supports both Admin and Student authentication flows (including Student ID login, Remember Me, Forgot Password, and Show/Hide password) in one clean component.
-
----
-
-### 5. Admin Students & Reports Panel
-
-**File name:** `frontend/src/components/StudentsPanel.jsx`
-
-**Purpose:**
-Allows admins to register students (with an optional login password), browse the student directory, activate/deactivate students, and inspect a student's combined report.
-- **Props:** `students`, `onRefresh`, `onError`, `onNotice`.
-- **`handleCreate(e)`**: Submits `first_name`, `last_name`, `email`, `phone`, `address`, and optional `password` to `POST /api/v1/students`, which persists the student (and auto-generated `STU-...` code) in Supabase.
-- **`handleToggleActive(student)`**: Calls `api.deactivateStudent` or `api.updateStudent(id, { is_active: true })`.
-- **`handleViewReport(studentId)`**: Fetches `GET /api/v1/students/{id}/report` and renders the KPI summary (Enrollments, Attendance %, Pending Fees, Exams Taken) and enrollments table.
-
-**Why we used it:**
-Gives admins a single tab for student onboarding, directory management, and quick academic/fee summaries.
-
----
-
-### 6. Admin Courses, Batches & Enrollments Panel
-
-**File name:** `frontend/src/components/AcademicsPanel.jsx`
-
-**Purpose:**
-Manages course creation, batch scheduling, and student enrollments.
-- **Props:** `students`, `courses`, `batches`, `enrollments`, `onRefresh`, `onError`, `onNotice`.
-- **`handleCreateCourse(e)`**: Submits course `code`, `name`, `duration_weeks`, `fee_amount` to `POST /api/v1/courses`.
-- **`handleCreateBatch(e)`**: Submits `course_id`, `name`, `trainer_name`, `schedule`, `start_date`, `max_capacity` to `POST /api/v1/batches`.
-- **`handleEnroll(e)`**: Enrolls a selected student into a course and batch via `POST /api/v1/enrollments`, then refreshes tables.
-
-**Why we used it:**
-Provides the academic setup required before attendance, fee payments, or exam marks can be recorded.
-
----
-
-### 7. Admin Attendance, Fees & Exams Panel
-
-**File name:** `frontend/src/components/ActivitiesPanel.jsx`
-
-**Purpose:**
-Handles daily attendance marking, fee payment recording (with conditional `Transaction Number`), and exam creation/grading.
-- **Props:** `students`, `courses`, `batches`, `enrollments`, `attendance`, `feePayments`, `onRefresh`, `onError`, `onNotice`.
-- **`handleAttendance(e)`**: Marks `present`/`absent`/`leave` via `POST /api/v1/attendance` and displays the recent Attendance Log table.
-- **`handleFeePayment(e)` & `handleCheckFee(enrollmentId)`**:
-  - Shows a required **Transaction Number** input whenever `payment_method` is `upi`, `card`, or `bank_transfer` (hidden and cleared for `cash`).
-  - Submits `POST /api/v1/fees/payments` to persist the payment in Supabase, refreshes the enrollment's fee summary, and displays the **Fee Payments** table with the **Transaction Number** column.
-- **`handleCreateExam(e)` & `handleRecordMark(e)`**: Creates exams (`POST /api/v1/examinations`), records marks (`POST /api/v1/examinations/{id}/marks`), and displays calculated percentages, grades, and pass/fail results.
-
-**Why we used it:**
-Combines all day-to-day operational workflows (attendance, fee collection, and grading) in one admin tab.
-
----
-
-### 8. Student Portal View
-
-**File name:** `frontend/src/components/StudentPortal.jsx`
-
-**Purpose:**
-Provides the student-facing dashboard when signed in as a student.
-- **Props:** `profile`, `enrollments`, `attendance`, `fees`, `examResults`, `report`, `onRefresh`, `onError`, `onNotice`.
-- **`handlePayFee(e)`**: Lets the student select one of their own enrollments, choose a payment method (`cash`, `upi`, `card`, `bank_transfer`), enter a **Transaction Number** when applicable, and submit to `POST /api/v1/student/fees/payments`.
-- **Render sections:** Student KPI summary (Enrollments, Attendance %, Pending Fees, Exams Taken), Pay Fee form + Fee Summaries table, My Fee Payments table (including **Transaction Number**), My Enrollments table, Attendance log, and Exam Results table.
-
-**Why we used it:**
-Gives students self-service access to their own academic records and fee payments without exposing admin controls.
-
----
-
-### 9. Global Monochromatic Stylesheet
 
 **File name:** `frontend/src/index.css`
 
 **Purpose:**
-Defines the clean, monochromatic layout and component styles (`.app-shell`, `.topbar`, `.nav-strip`, `.panel`, `.grid-2`, `.form-stack`, `.field`, `.btn`, `.table-wrap`, `.kpi-row`, `.tag`, `.toast-stack`, `.auth-wrap`).
+Provides flat, zero-gradient styling for the **VDAC for Tech Hunters** theme (`#0f2a57` navy sidebar, `#1668e3` blue, `#16a34a` green, `#f59e0b` amber, `#7c3aed` purple KPI cards, `#f4f7fb` background, `#ffffff` panels).
 
 **Why we used it:**
-Keeps styling lightweight, consistent, and zero-dependency without needing a heavy CSS framework.
+Clean, fast, zero-dependency CSS matching the institute design without gradients.
+
+---
+
+### 2. Shared UI Components (`frontend/src/components/`)
+
+**File name:** `frontend/src/components/VdacLogo.jsx`
+
+**Purpose:**
+Renders the **VDAC for Tech Hunters** institute logo (geometric graduation cap SVG + text) with a `light` prop for dark-navy sidebars.
+
+**Why we used it:**
+Reuses consistent institute branding across the login screen and both sidebars.
+
+---
+
+**File name:** `frontend/src/components/AuthGate.jsx`
+
+**Purpose:**
+Renders the Student Login and Admin Login screen with **Student / Admin** role toggle, **Student ID** login (`STU-...`, ID, or email), **Show/Hide** password toggle, **Remember Me** checkbox, **Forgot Password?** reset flow, and **Register Here** account creation.
+
+**Why we used it:**
+Gives students and admins a single, clear entry point matching the mockup.
+
+---
+
+### 3. Admin Modules (`frontend/src/admin/`)
+
+**File name:** `frontend/src/admin/AdminLayout.jsx`
+
+**Purpose:**
+Renders the dark-navy VDAC sidebar (`Dashboard`, `Students & Reports`, `Courses & Batches`, `Attendance, Fees & Exams`, `Logout`), top header, and institute footer.
+
+**Why we used it:**
+Keeps admin navigation and chrome separate from student views.
+
+---
+
+**File name:** `frontend/src/admin/AdminDashboard.jsx`
+
+**Purpose:**
+Displays 4 solid KPI cards (`Total Students`, `Total Courses`, `Total Batches`, `Total Revenue`), recent enrollments, and quick action buttons.
+
+**Why we used it:**
+Gives admins an immediate overview of institute metrics.
+
+---
+
+**File name:** `frontend/src/admin/StudentsPanel.jsx`
+
+**Purpose:**
+Admin form to register students (with optional login password), view the student directory (`STU-...` IDs), activate/deactivate students, and inspect combined student reports.
+
+**Why we used it:**
+Handles all student management and reporting in one panel.
+
+---
+
+**File name:** `frontend/src/admin/AcademicsPanel.jsx`
+
+**Purpose:**
+Admin forms and tables for creating courses, creating batches, and enrolling students.
+
+**Why we used it:**
+Keeps course, batch, and enrollment setup together.
+
+---
+
+**File name:** `frontend/src/admin/ActivitiesPanel.jsx`
+
+**Purpose:**
+Admin forms and tables for marking attendance, recording fee payments (with conditional **Transaction Number** for UPI/Card/Bank Transfer + Fee Payments table), and creating/grading examinations.
+
+**Why we used it:**
+Combines daily academic and fee operations in one tab.
+
+---
+
+### 4. Student Portal Modules (`frontend/src/student/`)
+
+**File name:** `frontend/src/student/StudentLayout.jsx`
+
+**Purpose:**
+Renders the student sidebar (`Dashboard`, `My Profile`, `My Courses`, `Attendance`, `Fees`, `Examinations`, `Results`, `Notifications`, `Logout`), student name/ID badge, topbar, and footer.
+
+**Why we used it:**
+Matches the Student Dashboard navigation in the design cleanly.
+
+---
+
+**File name:** `frontend/src/student/StudentDashboard.jsx`
+
+**Purpose:**
+Displays 4 solid KPI cards (`My Courses`, `Attendance`, `Fee Due`, `Latest Result`), `My Courses` summary (`View All →`), and `Recent Activities` (`View All →`) from `GET /api/v1/student/dashboard`.
+
+**Why we used it:**
+Gives students an at-a-glance academic and fee summary.
+
+---
+
+**File name:** `frontend/src/student/StudentProfile.jsx`
+
+**Purpose:**
+Displays student ID/email/status (`GET /api/v1/student/me`) and an editable form (`PUT /api/v1/student/me`) for updating name, phone, and address.
+
+**Why we used it:**
+Lets students keep their contact details up to date.
+
+---
+
+**File name:** `frontend/src/student/StudentCourses.jsx`
+
+**Purpose:**
+Displays the student's enrolled courses, batches, trainers, schedules, and statuses from `GET /api/v1/student/courses`.
+
+**Why we used it:**
+Provides a dedicated view of enrolled classes.
+
+---
+
+**File name:** `frontend/src/student/StudentAttendance.jsx`
+
+**Purpose:**
+Displays the student's attendance log (`Date`, `Batch ID`, `Status`) from `GET /api/v1/student/attendance`.
+
+**Why we used it:**
+Lets students track their daily attendance records.
+
+---
+
+**File name:** `frontend/src/student/StudentFees.jsx`
+
+**Purpose:**
+Displays fee summaries per course, payment history (with `Transaction Number`), and a **Pay Fee** form (`POST /api/v1/student/fees/payments`) with conditional `Transaction Number` input for UPI, Card, and Bank Transfer.
+
+**Why we used it:**
+Enables self-service fee payments and receipt tracking.
+
+---
+
+**File name:** `frontend/src/student/StudentExaminations.jsx`
+
+**Purpose:**
+Lists examinations for the student's enrolled courses (`GET /api/v1/student/examinations`) showing date, max/passing marks, and `ATTEMPTED` / `UPCOMING` status.
+
+**Why we used it:**
+Lets students see all scheduled and completed exams.
+
+---
+
+**File name:** `frontend/src/student/StudentResults.jsx`
+
+**Purpose:**
+Displays graded exam results (`Marks Obtained`, `Percentage`, `Grade`, `Result`) from `GET /api/v1/student/exams/results`.
+
+**Why we used it:**
+Gives students a clear view of their exam performance.
+
+---
+
+**File name:** `frontend/src/student/StudentNotifications.jsx`
+
+**Purpose:**
+Displays chronological notifications and activity updates (`attendance`, `fee`, `exam`) from `GET /api/v1/student/notifications`.
+
+**Why we used it:**
+Surfaces recent attendance, payment, and result updates in one feed.

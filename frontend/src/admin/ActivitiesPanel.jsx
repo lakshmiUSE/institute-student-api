@@ -12,12 +12,8 @@ export default function ActivitiesPanel({
   onError,
   onNotice,
 }) {
-  const [attForm, setAttForm] = useState({
-    student_id: "",
-    batch_id: "",
-    date: new Date().toISOString().slice(0, 10),
-    status: "present",
-  });
+  const [attBatchId, setAttBatchId] = useState("");
+  const [attDate, setAttDate] = useState(new Date().toISOString().slice(0, 10));
   const [feeForm, setFeeForm] = useState({
     enrollment_id: "",
     amount_paid: "",
@@ -43,15 +39,30 @@ export default function ActivitiesPanel({
   });
   const [examResults, setExamResults] = useState([]);
 
-  async function handleAttendance(e) {
-    e.preventDefault();
+  const batchEnrollments = enrollments.filter(
+    (en) => String(en.batch_id) === String(attBatchId)
+  );
+  const studentsById = Object.fromEntries(students.map((s) => [s.id, s]));
+
+  function getAttendanceStatus(studentId) {
+    const match = attendance.find(
+      (a) =>
+        String(a.batch_id) === String(attBatchId) &&
+        a.student_id === studentId &&
+        a.date === attDate
+    );
+    return match ? match.status : null;
+  }
+
+  async function handleQuickAttendance(studentId, status) {
     try {
       await api.markAttendance({
-        ...attForm,
-        student_id: Number(attForm.student_id),
-        batch_id: Number(attForm.batch_id),
+        student_id: studentId,
+        batch_id: Number(attBatchId),
+        date: attDate,
+        status,
       });
-      onNotice("Attendance recorded.");
+      onNotice(`Marked ${status.toUpperCase()} for student #${studentId}.`);
       onRefresh();
     } catch (err) {
       onError(err.message);
@@ -123,31 +134,17 @@ export default function ActivitiesPanel({
     <div className="form-stack" style={{ gap: 20 }}>
       <div className="grid-2">
         <section className="panel">
-          <div className="panel-header"><span className="panel-title">Record Attendance</span></div>
-          <form className="form-stack" onSubmit={handleAttendance}>
-            <div className="field">
-              <label>Student</label>
-              <select
-                value={attForm.student_id}
-                onChange={(e) => setAttForm({ ...attForm, student_id: e.target.value })}
-                required
-              >
-                <option value="">Select student</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>#{s.id} {s.first_name} {s.last_name}</option>
-                ))}
-              </select>
-            </div>
+          <div className="panel-header"><span className="panel-title">Record Attendance (By Batch)</span></div>
+          <div className="form-stack">
             <div className="field">
               <label>Batch</label>
               <select
-                value={attForm.batch_id}
-                onChange={(e) => setAttForm({ ...attForm, batch_id: e.target.value })}
-                required
+                value={attBatchId}
+                onChange={(e) => setAttBatchId(e.target.value)}
               >
                 <option value="">Select batch</option>
                 {batches.map((b) => (
-                  <option key={b.id} value={b.id}>#{b.id} {b.name}</option>
+                  <option key={b.id} value={b.id}>#{b.id} {b.name} ({b.schedule})</option>
                 ))}
               </select>
             </div>
@@ -155,24 +152,77 @@ export default function ActivitiesPanel({
               <label>Date</label>
               <input
                 type="date"
-                value={attForm.date}
-                onChange={(e) => setAttForm({ ...attForm, date: e.target.value })}
-                required
+                value={attDate}
+                onChange={(e) => setAttDate(e.target.value)}
               />
             </div>
-            <div className="field">
-              <label>Status</label>
-              <select
-                value={attForm.status}
-                onChange={(e) => setAttForm({ ...attForm, status: e.target.value })}
-              >
-                <option value="present">Present</option>
-                <option value="absent">Absent</option>
-                <option value="leave">Leave</option>
-              </select>
-            </div>
-            <button type="submit" className="btn">Mark Attendance</button>
-          </form>
+
+            {attBatchId && (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Student</th><th>Action</th></tr>
+                  </thead>
+                  <tbody>
+                    {batchEnrollments.map((en) => {
+                      const st = studentsById[en.student_id];
+                      const existing = getAttendanceStatus(en.student_id);
+                      return (
+                        <tr key={en.id}>
+                          <td>
+                            {st ? `${st.first_name} ${st.last_name}` : `Student #${en.student_id}`}
+                            <div className="topbar-sub mono">{st?.student_code || `#${en.student_id}`}</div>
+                          </td>
+                          <td>
+                            {existing ? (
+                              <span
+                                className={`tag ${
+                                  existing === "present"
+                                    ? "tag-present"
+                                    : existing === "absent"
+                                    ? "tag-absent"
+                                    : ""
+                                }`}
+                              >
+                                {existing.toUpperCase()}
+                              </span>
+                            ) : (
+                              <div className="row-actions">
+                                <button
+                                  type="button"
+                                  className="btn btn-sm"
+                                  onClick={() => handleQuickAttendance(en.student_id, "present")}
+                                >
+                                  Present
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => handleQuickAttendance(en.student_id, "absent")}
+                                >
+                                  Absent
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => handleQuickAttendance(en.student_id, "leave")}
+                                >
+                                  Leave
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {batchEnrollments.length === 0 && (
+                      <tr><td colSpan="2" className="topbar-sub">No students enrolled in this batch.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </section>
 
         <section className="panel">
@@ -191,7 +241,19 @@ export default function ActivitiesPanel({
                     <td className="mono">{a.date}</td>
                     <td className="mono">#{a.student_id}</td>
                     <td className="mono">#{a.batch_id}</td>
-                    <td><span className="tag">{a.status.toUpperCase()}</span></td>
+                    <td>
+                      <span
+                        className={`tag ${
+                          a.status === "present"
+                            ? "tag-present"
+                            : a.status === "absent"
+                            ? "tag-absent"
+                            : ""
+                        }`}
+                      >
+                        {a.status.toUpperCase()}
+                      </span>
+                    </td>
                   </tr>
                 ))}
                 {attendance.length === 0 && (

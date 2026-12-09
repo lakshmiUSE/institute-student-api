@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { api, setRole, setToken } from "../api.js";
+import VdacLogo from "./VdacLogo.jsx";
 
 export default function AuthGate({ onAuthenticated }) {
-  const [role, setAuthRole] = useState("admin");
+  const [role, setAuthRole] = useState("student");
   const [mode, setMode] = useState("login"); // "login" | "register" | "forgot"
   const [username, setUsername] = useState("");
   const [studentId, setStudentId] = useState("");
@@ -77,207 +78,213 @@ export default function AuthGate({ onAuthenticated }) {
 
   return (
     <div className="auth-wrap">
-      <div className="auth-card">
-        <div className="panel-header">
+      <div className="auth-shell">
+        <aside className="auth-aside">
           <div>
-            <div className="brand-title">Institute Ledger</div>
-            <div className="brand-sub">{api.baseUrl}</div>
+            <VdacLogo light />
+            <h2>
+              {role === "student" ? "Student Portal" : "Admin Portal"}
+            </h2>
+            <p>
+              {role === "student"
+                ? "Access your courses, attendance, fee payments, exams, and results."
+                : "Manage students, courses, batches, attendance, fees, and examinations."}
+            </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => {
-              setMode(mode === "login" ? "register" : "login");
-              setError("");
-              setNotice("");
-            }}
-          >
-            {mode === "login" ? "Register" : "Login"}
-          </button>
-        </div>
+          <div style={{ fontSize: 12, color: "#93c5fd" }}>
+            © 2025 VDAC for Tech Hunters | Initiate | Innovate | Inspire
+          </div>
+        </aside>
 
-        <div className="row-actions" style={{ marginBottom: 14 }}>
-          <button
-            type="button"
-            className={`btn btn-sm ${role === "admin" ? "" : "btn-secondary"}`}
-            onClick={() => {
-              setAuthRole("admin");
-              if (mode === "forgot") setMode("login");
-              setError("");
-              setNotice("");
-            }}
-          >
-            Admin
-          </button>
-          <button
-            type="button"
-            className={`btn btn-sm ${role === "student" ? "" : "btn-secondary"}`}
-            onClick={() => {
-              setAuthRole("student");
-              setError("");
-              setNotice("");
-            }}
-          >
-            Student
-          </button>
-        </div>
-
-        {error && <div className="banner banner-error" style={{ marginBottom: 12 }}>{error}</div>}
-        {notice && <div className="banner" style={{ marginBottom: 12 }}>{notice}</div>}
-
-        <form className="form-stack" onSubmit={handleSubmit}>
-          {role === "admin" ? (
-            <>
-              <div className="field">
-                <label>Username</label>
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="admin"
-                  required
-                />
+        <div className="auth-card">
+          <div className="panel-header">
+            <div>
+              <div className="panel-title">
+                {role === "student" ? "Student Login" : "Admin Login"}
               </div>
+              <div className="topbar-sub">
+                {mode === "forgot"
+                  ? "Reset your student password"
+                  : mode === "register"
+                  ? `Create a new ${role} account`
+                  : `Access your ${role} portal`}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setMode(mode === "login" ? "register" : "login");
+                setError("");
+                setNotice("");
+              }}
+            >
+              {mode === "login" ? "Register Here" : "Back to Login"}
+            </button>
+          </div>
 
-              {mode === "register" && (
+          <div className="row-actions" style={{ marginBottom: 14 }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${role === "student" ? "" : "btn-secondary"}`}
+              onClick={() => {
+                setAuthRole("student");
+                setError("");
+                setNotice("");
+              }}
+            >
+              Student
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${role === "admin" ? "" : "btn-secondary"}`}
+              onClick={() => {
+                setAuthRole("admin");
+                if (mode === "forgot") setMode("login");
+                setError("");
+                setNotice("");
+              }}
+            >
+              Admin
+            </button>
+          </div>
+
+          {error && <div className="banner banner-error" style={{ marginBottom: 12 }}>{error}</div>}
+          {notice && <div className="banner" style={{ marginBottom: 12 }}>{notice}</div>}
+
+          <form className="form-stack" onSubmit={handleSubmit}>
+            {role === "admin" ? (
+              <>
                 <div className="field">
-                  <label>Email</label>
+                  <label>Admin Username</label>
                   <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@institute.edu"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Enter Admin Username"
                     required
                   />
                 </div>
-              )}
-
-              <div className="field">
-                <label>Password</label>
-                <div className="row-actions">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••"
-                    minLength={mode === "register" ? 6 : undefined}
-                    required
-                    style={{ flex: 1 }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : mode === "forgot" ? (
-            <>
-              <div className="field">
-                <label>Student ID (or Email)</label>
-                <input
-                  value={studentId}
-                  onChange={(e) => setStudentId(e.target.value)}
-                  placeholder="STU-0001 or 1"
-                  required
-                />
-              </div>
-              <div className="field">
-                <label>Registered Email</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@example.com"
-                  required
-                />
-              </div>
-              <div className="field">
-                <label>New Password</label>
-                <div className="row-actions">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="••••••"
-                    minLength={6}
-                    required
-                    style={{ flex: 1 }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <>
-              {mode === "register" ? (
-                <>
-                  <div className="field">
-                    <label>First Name</label>
-                    <input
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      placeholder="Aarav"
-                      required
-                    />
-                  </div>
-                  <div className="field">
-                    <label>Last Name</label>
-                    <input
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      placeholder="Sharma"
-                      required
-                    />
-                  </div>
+                {mode === "register" && (
                   <div className="field">
                     <label>Email</label>
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="student@example.com"
+                      placeholder="admin@vdac.edu"
                       required
                     />
                   </div>
-                  <div className="field">
-                    <label>Phone</label>
-                    <input
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="9876543210"
-                      required
-                    />
-                  </div>
-                  <div className="field">
-                    <label>Address</label>
-                    <input
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="Bengaluru"
-                    />
-                  </div>
-                </>
-              ) : (
+                )}
+              </>
+            ) : mode === "forgot" ? (
+              <>
                 <div className="field">
-                  <label>Student ID</label>
+                  <label>Student ID (or Email)</label>
                   <input
                     value={studentId}
                     onChange={(e) => setStudentId(e.target.value)}
-                    placeholder="STU-0001, ID, or email"
+                    placeholder="STU-0001 or 1"
                     required
                   />
                 </div>
-              )}
+                <div className="field">
+                  <label>Registered Email</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="student@example.com"
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label>New Password</label>
+                  <div className="row-actions">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="New password (min 6 chars)"
+                      minLength={6}
+                      required
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {mode === "register" ? (
+                  <>
+                    <div className="field">
+                      <label>First Name</label>
+                      <input
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder="Rahul"
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Last Name</label>
+                      <input
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder="Kumar"
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Email</label>
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="rahul@example.com"
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Phone</label>
+                      <input
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="9876543210"
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Address</label>
+                      <input
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Bengaluru"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="field">
+                    <label>Student ID</label>
+                    <input
+                      value={studentId}
+                      onChange={(e) => setStudentId(e.target.value)}
+                      placeholder="Enter Student ID (e.g. STU-0001)"
+                      required
+                    />
+                  </div>
+                )}
+              </>
+            )}
 
+            {mode !== "forgot" && (
               <div className="field">
                 <label>Password</label>
                 <div className="row-actions">
@@ -285,7 +292,7 @@ export default function AuthGate({ onAuthenticated }) {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••"
+                    placeholder="Password"
                     minLength={mode === "register" ? 6 : undefined}
                     required
                     style={{ flex: 1 }}
@@ -299,44 +306,44 @@ export default function AuthGate({ onAuthenticated }) {
                   </button>
                 </div>
               </div>
+            )}
 
-              {mode === "login" && (
-                <div
-                  className="row-actions"
-                  style={{ justifyContent: "space-between", alignItems: "center" }}
+            {role === "student" && mode === "login" && (
+              <div
+                className="row-actions"
+                style={{ justifyContent: "space-between", alignItems: "center" }}
+              >
+                <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                  />
+                  Remember Me
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setMode("forgot");
+                    setError("");
+                    setNotice("");
+                  }}
                 >
-                  <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                    />
-                    Remember Me
-                  </label>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      setMode("forgot");
-                      setError("");
-                      setNotice("");
-                    }}
-                  >
-                    Forgot Password?
-                  </button>
-                </div>
-              )}
-            </>
-          )}
+                  Forgot Password?
+                </button>
+              </div>
+            )}
 
-          <button type="submit" className="btn">
-            {mode === "forgot"
-              ? "Reset Password"
-              : mode === "login"
-              ? `Sign In (${role === "admin" ? "Admin" : "Student"})`
-              : `Create ${role === "admin" ? "Admin" : "Student"}`}
-          </button>
-        </form>
+            <button type="submit" className="btn">
+              {mode === "forgot"
+                ? "Reset Password"
+                : mode === "login"
+                ? `Login (${role === "admin" ? "Admin" : "Student"})`
+                : `Create ${role === "admin" ? "Admin" : "Student"}`}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

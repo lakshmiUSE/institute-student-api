@@ -111,13 +111,16 @@ export const api = {
   listExamResults: (examId) => request(`/examinations/${examId}/results`),
 
   // Student Portal
+  getStudentDashboard: () => request("/student/dashboard"),
   getStudentMe: () => request("/student/me"),
-  getStudentEnrollments: () => request("/student/enrollments"),
+  updateStudentMe: (payload) =>
+    request("/student/me", { method: "PUT", body: JSON.stringify(payload) }),
+  getStudentCourses: () => request("/student/courses"),
   getStudentAttendance: () => request("/student/attendance"),
   getStudentFees: () => request("/student/fees"),
-  payStudentFee: (payload) =>
-    request("/student/fees/payments", { method: "POST", body: JSON.stringify(payload) }),
+  getStudentExaminations: () => request("/student/examinations"),
   getStudentExamResults: () => request("/student/exams/results"),
+  getStudentNotifications: () => request("/student/notifications"),
   getStudentReportSelf: () => request("/student/report"),
 };
 

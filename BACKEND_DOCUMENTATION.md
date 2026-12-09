@@ -2,6 +2,17 @@
 
 This document explains every Python file in `backend/`, including its purpose, every function/class (inputs, outputs, execution flow, and how data persists in **Supabase PostgreSQL**), and why it is used in this project.
 
+## How to Run the Backend
+
+```powershell
+cd d:\student-management-demo\backend
+pip install -r requirements.txt
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+- **API Base URL:** `http://127.0.0.1:8000/api/v1`
+- **Swagger UI:** `http://127.0.0.1:8000/docs`
+- **Run Tests:** `pytest -v` (from `d:\student-management-demo`)
+
 ---
 
 ### 1. Database Connection & Session Management

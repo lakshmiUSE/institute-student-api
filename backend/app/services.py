@@ -20,6 +20,8 @@ from app.schemas import (
     ExamMarkCreate,
     ExamMarkResponse,
     FeePaymentCreate,
+    FeePaymentResponse,
+    StudentProfileUpdate,
 )
 
 
@@ -237,5 +239,200 @@ def build_student_report(db: Session, student_id: int) -> dict:
         },
         "fee_summary": fee_items,
         "exam_performance": exam_items,
+    }
+
+
+# --- Student Portal Services ---
+def update_student_profile(db: Session, student: Student, payload: StudentProfileUpdate) -> Student:
+    """Allow a student to update their own editable profile fields."""
+    for k, v in payload.model_dump(exclude_unset=True).items():
+        setattr(student, k, v)
+    db.commit()
+    db.refresh(student)
+    return student
+
+
+def get_student_enrollments_detail(db: Session, student_id: int) -> list[dict]:
+    """Return a student's enrolled courses and batch schedules."""
+    enrollments = (
+        db.query(Enrollment)
+        .filter(Enrollment.student_id == student_id)
+        .order_by(Enrollment.id.desc())
+        .all()
+    )
+    return [
+        {
+            "enrollment_id": e.id,
+            "course_id": e.course_id,
+            "course_code": e.course.code,
+            "course_name": e.course.name,
+            "batch_id": e.batch_id,
+            "batch_name": e.batch.name,
+            "schedule": e.batch.schedule,
+            "trainer_name": e.batch.trainer_name,
+            "enrollment_date": e.enrollment_date,
+            "status": e.status.value,
+        }
+        for e in enrollments
+    ]
+
+
+def get_student_attendance_records(db: Session, student_id: int) -> list[Attendance]:
+    """Return attendance records for a specific student."""
+    return (
+        db.query(Attendance)
+        .filter(Attendance.student_id == student_id)
+        .order_by(Attendance.date.desc())
+        .all()
+    )
+
+
+def get_student_fees_detail(db: Session, student_id: int) -> dict:
+    """Return fee summaries per enrollment and payment history for a student."""
+    enrollments = (
+        db.query(Enrollment)
+        .filter(Enrollment.student_id == student_id)
+        .order_by(Enrollment.id)
+        .all()
+    )
+    summaries = [get_fee_summary(db, e.id) for e in enrollments]
+    payments = (
+        db.query(FeePayment)
+        .filter(FeePayment.student_id == student_id)
+        .order_by(FeePayment.id.desc())
+        .all()
+    )
+    return {
+        "summaries": summaries,
+        "payments": [FeePaymentResponse.model_validate(p) for p in payments],
+    }
+
+
+def get_student_examinations(db: Session, student_id: int) -> list[dict]:
+    """List examinations for all courses the student is enrolled in."""
+    enrollments = db.query(Enrollment).filter(Enrollment.student_id == student_id).all()
+    course_ids = {e.course_id for e in enrollments}
+    if not course_ids:
+        return []
+
+    exams = (
+        db.query(Examination)
+        .filter(Examination.course_id.in_(course_ids))
+        .order_by(Examination.exam_date.desc())
+        .all()
+    )
+    marks_by_exam = {
+        m.examination_id: m
+        for m in db.query(ExamMark).filter(ExamMark.student_id == student_id).all()
+    }
+    return [
+        {
+            "id": ex.id,
+            "course_id": ex.course_id,
+            "course_name": ex.course.name,
+            "title": ex.title,
+            "exam_date": ex.exam_date,
+            "max_marks": ex.max_marks,
+            "passing_marks": ex.passing_marks,
+            "attempted": ex.id in marks_by_exam,
+        }
+        for ex in exams
+    ]
+
+
+def get_student_exam_results_detail(db: Session, student_id: int) -> list[ExamMarkResponse]:
+    """Return formatted exam marks and grades for a student."""
+    marks = (
+        db.query(ExamMark)
+        .filter(ExamMark.student_id == student_id)
+        .order_by(ExamMark.id.desc())
+        .all()
+    )
+    return [format_exam_mark(m, m.examination) for m in marks]
+
+
+def get_student_notifications(db: Session, student_id: int) -> list[dict]:
+    """Build a chronological notification & activity feed for the student."""
+    notifications: list[dict] = []
+
+    attendances = get_student_attendance_records(db, student_id)[:5]
+    for a in attendances:
+        notifications.append(
+            {
+                "type": "attendance",
+                "title": "Attendance Marked",
+                "message": f"Attendance marked on {a.date} ({a.status.value.upper()})",
+                "date": str(a.date),
+            }
+        )
+
+    payments = (
+        db.query(FeePayment)
+        .filter(FeePayment.student_id == student_id)
+        .order_by(FeePayment.id.desc())
+        .limit(5)
+        .all()
+    )
+    for p in payments:
+        notifications.append(
+            {
+                "type": "fee",
+                "title": "Fee Payment Received",
+                "message": f"Fee payment of {p.amount_paid:.2f} received via {p.payment_method.upper()}",
+                "date": str(p.payment_date),
+            }
+        )
+
+    marks = (
+        db.query(ExamMark)
+        .filter(ExamMark.student_id == student_id)
+        .order_by(ExamMark.id.desc())
+        .limit(5)
+        .all()
+    )
+    for m in marks:
+        formatted = format_exam_mark(m, m.examination)
+        notifications.append(
+            {
+                "type": "exam",
+                "title": "Exam Result Published",
+                "message": f"{m.examination.title}: {formatted.percentage}% ({formatted.grade})",
+                "date": str(m.examination.exam_date),
+            }
+        )
+
+    notifications.sort(key=lambda item: item["date"], reverse=True)
+    return notifications
+
+
+def get_student_dashboard(db: Session, student: Student) -> dict:
+    """Return Student Dashboard KPIs, enrolled courses, and recent activities."""
+    my_courses = get_student_enrollments_detail(db, student.id)
+    attendances = get_student_attendance_records(db, student.id)
+    total_classes = len(attendances)
+    present_count = sum(1 for a in attendances if a.status == AttendanceStatus.PRESENT)
+    attendance_pct = round((present_count / total_classes) * 100, 2) if total_classes else 0.0
+
+    fees = get_student_fees_detail(db, student.id)
+    fee_due = round(sum(s["pending_fee"] for s in fees["summaries"]), 2)
+
+    results = get_student_exam_results_detail(db, student.id)
+    latest_result_pct = results[0].percentage if results else 0.0
+
+    return {
+        "student": {
+            "id": student.id,
+            "student_code": student.student_code,
+            "name": f"{student.first_name} {student.last_name}",
+            "email": student.email,
+        },
+        "summary": {
+            "my_courses_count": len(my_courses),
+            "attendance_percentage": attendance_pct,
+            "fee_due": fee_due,
+            "latest_result_percentage": latest_result_pct,
+        },
+        "my_courses": my_courses,
+        "recent_activities": get_student_notifications(db, student.id)[:10],
     }
 

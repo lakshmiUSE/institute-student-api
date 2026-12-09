@@ -2,31 +2,7 @@ import { useState } from "react";
 import { api } from "../api.js";
 
 export default function StudentsPanel({ students, onRefresh, onError, onNotice }) {
-  const [form, setForm] = useState({
-    first_name: "",
-    last_name: "",
-    email: "",
-    phone: "",
-    address: "",
-    password: "",
-  });
   const [report, setReport] = useState(null);
-
-  async function handleCreate(e) {
-    e.preventDefault();
-    try {
-      const payload = { ...form };
-      if (!payload.password.trim()) {
-        delete payload.password;
-      }
-      await api.createStudent(payload);
-      setForm({ first_name: "", last_name: "", email: "", phone: "", address: "", password: "" });
-      onNotice("Student registered.");
-      onRefresh();
-    } catch (err) {
-      onError(err.message);
-    }
-  }
 
   async function handleToggleActive(student) {
     try {
@@ -54,70 +30,10 @@ export default function StudentsPanel({ students, onRefresh, onError, onNotice }
 
   return (
     <div className="form-stack" style={{ gap: 20 }}>
-      <div className="grid-2">
-        <section className="panel">
-          <div className="panel-header">
-            <span className="panel-title">Register Student</span>
-          </div>
-          <form className="form-stack" onSubmit={handleCreate}>
-            <div className="field">
-              <label>First Name</label>
-              <input
-                value={form.first_name}
-                onChange={(e) => setForm({ ...form, first_name: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Last Name</label>
-              <input
-                value={form.last_name}
-                onChange={(e) => setForm({ ...form, last_name: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Email</label>
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Phone</label>
-              <input
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                required
-              />
-            </div>
-            <div className="field">
-              <label>Address</label>
-              <input
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-              />
-            </div>
-            <div className="field">
-              <label>Login Password (optional, min 6 chars)</label>
-              <input
-                type="password"
-                minLength={6}
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder="Set password for student portal login"
-              />
-            </div>
-            <button type="submit" className="btn">Save Student</button>
-          </form>
-        </section>
-
-        <section className="panel">
-          <div className="panel-header">
-            <span className="panel-title">Student Directory</span>
-            <span className="mono" style={{ fontSize: 12 }}>{students.length} total</span>
+      <section className="panel">
+        <div className="panel-header">
+          <span className="panel-title">Student Directory</span>
+          <span className="mono" style={{ fontSize: 12 }}>{students.length} total</span>
           </div>
           <div className="table-wrap">
             <table>
@@ -172,7 +88,6 @@ export default function StudentsPanel({ students, onRefresh, onError, onNotice }
             </table>
           </div>
         </section>
-      </div>
 
       {report && (
         <section className="panel">

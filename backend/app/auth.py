@@ -145,7 +145,15 @@ def register(payload: AdminRegister, db: Session = Depends(get_db)):
 def login(form_data: OAuth2PasswordRequestForm = Depends(), 
           db: Session = Depends(get_db)):
     """Authenticate and return a JWT bearer token."""
-    admin = db.query(AdminUser).filter(AdminUser.username == form_data.username).first()
+    ident = form_data.username.strip().lower()
+    admin = (
+        db.query(AdminUser)
+        .filter(
+            (func.lower(AdminUser.username) == ident)
+            | (func.lower(AdminUser.email) == ident)
+        )
+        .first()
+    )
     if not admin or not verify_password(form_data.password, admin.hashed_password):
         raise HTTPException(status_code=401, detail="Incorrect username or password")
     return TokenResponse(access_token=create_access_token(admin.username, {"role": "admin"}))

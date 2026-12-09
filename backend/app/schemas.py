@@ -61,6 +61,13 @@ class StudentUpdate(BaseModel):
     password: str | None = Field(None, min_length=6, max_length=128)
 
 
+class StudentProfileUpdate(BaseModel):
+    first_name: str | None = Field(None, min_length=1, max_length=80)
+    last_name: str | None = Field(None, min_length=1, max_length=80)
+    phone: str | None = Field(None, min_length=7, max_length=20)
+    address: str | None = None
+
+
 class StudentResponse(BaseModel):
     id: int
     student_code: str | None = None
