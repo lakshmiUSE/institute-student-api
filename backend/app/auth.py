@@ -6,16 +6,25 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Form, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AdminUser, Student
-from app.schemas import AdminRegister, AdminResponse, StudentRegister, StudentResponse, TokenResponse
+from app.schemas import (
+    AdminRegister,
+    AdminResponse,
+    StudentForgotPassword,
+    StudentRegister,
+    StudentResponse,
+    TokenResponse,
+)
 
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-on-ec2")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "120"))
+REMEMBER_ME_EXPIRE_MINUTES = int(os.getenv("REMEMBER_ME_EXPIRE_MINUTES", str(30 * 24 * 60)))
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -37,8 +46,13 @@ def _b64_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
 
 
-def create_access_token(subject: str, extra_claims: dict | None = None) -> str:
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+def create_access_token(
+    subject: str,
+    extra_claims: dict | None = None,
+    expires_minutes: int | None = None,
+) -> str:
+    ttl = expires_minutes if expires_minutes is not None else ACCESS_TOKEN_EXPIRE_MINUTES
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ttl)
     header = _b64_encode(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
     body = {"sub": subject, "exp": int(expire.timestamp())}
     if extra_claims:
@@ -131,10 +145,37 @@ def register(payload: AdminRegister, db: Session = Depends(get_db)):
 def login(form_data: OAuth2PasswordRequestForm = Depends(), 
           db: Session = Depends(get_db)):
     """Authenticate and return a JWT bearer token."""
-    admin = db.query(AdminUser).filter(AdminUser.username == form_data.username).first()
+    ident = form_data.username.strip().lower()
+    admin = (
+        db.query(AdminUser)
+        .filter(
+            (func.lower(AdminUser.username) == ident)
+            | (func.lower(AdminUser.email) == ident)
+        )
+        .first()
+    )
     if not admin or not verify_password(form_data.password, admin.hashed_password):
         raise HTTPException(status_code=401, detail="Incorrect username or password")
     return TokenResponse(access_token=create_access_token(admin.username, {"role": "admin"}))
+
+
+def _find_student_by_identifier(db: Session, identifier: str) -> Student | None:
+    ident = identifier.strip()
+    if not ident:
+        return None
+    student = (
+        db.query(Student)
+        .filter(func.lower(Student.student_code) == ident.lower())
+        .first()
+    )
+    if student:
+        return student
+    student = db.query(Student).filter(func.lower(Student.email) == ident.lower()).first()
+    if student:
+        return student
+    if ident.isdigit():
+        return db.query(Student).filter(Student.id == int(ident)).first()
+    return None
 
 
 @router.post("/student/register", response_model=StudentResponse, status_code=status.HTTP_201_CREATED)
@@ -147,25 +188,49 @@ def register_student_account(payload: StudentRegister, db: Session = Depends(get
     password = data.pop("password")
     student = Student(**data, hashed_password=hash_password(password))
     db.add(student)
+    db.flush()
+    if not student.student_code:
+        student.student_code = f"STU-{student.id:04d}"
     db.commit()
     db.refresh(student)
     return student
 
 
 @router.post("/student/login", response_model=TokenResponse)
-def login_student(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    """Authenticate a student (using email as username) and return a JWT bearer token."""
-    student = db.query(Student).filter(Student.email == form_data.username).first()
+def login_student(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    remember_me: bool = Form(False),
+    db: Session = Depends(get_db),
+):
+    """Authenticate a student (by Student ID, STU code, or email) and return a JWT bearer token."""
+    student = _find_student_by_identifier(db, form_data.username)
     if (
         not student
         or not student.is_active
         or not student.hashed_password
         or not verify_password(form_data.password, student.hashed_password)
     ):
-        raise HTTPException(status_code=401, detail="Incorrect email or password")
+        raise HTTPException(status_code=401, detail="Incorrect Student ID or password")
+    ttl = REMEMBER_ME_EXPIRE_MINUTES if remember_me else ACCESS_TOKEN_EXPIRE_MINUTES
     return TokenResponse(
         access_token=create_access_token(
-            student.email, {"role": "student", "student_id": student.id}
+            student.email,
+            {"role": "student", "student_id": student.id},
+            expires_minutes=ttl,
         )
     )
+
+
+@router.post("/student/forgot-password")
+def forgot_student_password(payload: StudentForgotPassword, db: Session = Depends(get_db)):
+    """Reset a student's password after verifying their Student ID and registered email."""
+    student = _find_student_by_identifier(db, payload.student_id)
+    if not student or not student.is_active or student.email.lower() != payload.email.strip().lower():
+        raise HTTPException(
+            status_code=400,
+            detail="Student ID and registered email do not match an active student",
+        )
+    student.hashed_password = hash_password(payload.new_password)
+    db.commit()
+    return {"message": "Password reset successful. You can now sign in with your new password."}
 
