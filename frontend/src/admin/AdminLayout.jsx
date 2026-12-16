@@ -2,9 +2,13 @@ import VdacLogo from "../components/VdacLogo.jsx";
 
 const ADMIN_TABS = [
   { id: "dashboard", label: "Dashboard" },
-  { id: "students", label: "Students & Reports" },
-  { id: "academics", label: "Courses & Batches" },
-  { id: "activities", label: "Attendance, Fees & Exams" },
+  { id: "enrollments", label: "Enrollments" },
+  { id: "students", label: "Student Management" },
+  { id: "programs", label: "Certification Programs" },
+  { id: "courses", label: "Course Management" },
+  { id: "groups", label: "Group Management" },
+  { id: "mentors", label: "Mentor Management" },
+  { id: "payments", label: "Payment Management" },
 ];
 
 export default function AdminLayout({
@@ -44,8 +48,8 @@ export default function AdminLayout({
       <div className="workspace">
         <header className="topbar">
           <div>
-            <div className="topbar-title">Admin Dashboard</div>
-            <div className="topbar-sub">Overview of Institute Activities</div>
+            <div className="topbar-title">Admin Portal</div>
+            <div className="topbar-sub">VDAC Certification & Learning Management</div>
           </div>
           <div className="topbar-actions">
             <button type="button" className="btn btn-secondary btn-sm" onClick={onRefresh}>

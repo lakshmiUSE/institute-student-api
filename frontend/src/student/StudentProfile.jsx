@@ -23,7 +23,7 @@ export default function StudentProfile({ profile, onRefresh, onError, onNotice }
   async function handleSave(e) {
     e.preventDefault();
     try {
-      await api.updateStudentMe({
+      await api.updateStudentProfile({
         first_name: form.first_name,
         last_name: form.last_name,
         phone: form.phone,

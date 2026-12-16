@@ -1,0 +1,420 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin1",
+      "email": "admin1@gmail.com",
+      "hashed_password": "$2b$12$Y/Wbt5hSXb73kT7U4cP2a.jEYVKglLI4hLBxRLRTZkz8QWO3Rr5UO",
+      "role": "ADMIN",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:37.862669+00:00"
+    },
+    {
+      "id": 2,
+      "username": "admin2",
+      "email": "admin2@gmail.com",
+      "hashed_password": "$2b$12$evp35MCigQNsHKtYBGBvqeFWxaBP9wL.SkctXxwhoiLK3wb25tEme",
+      "role": "ADMIN",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:37.862675+00:00"
+    },
+    {
+      "id": 3,
+      "username": "STU-0001",
+      "email": "rahul.kumar@gmail.com",
+      "hashed_password": "$2b$12$ZrkBKVSTxk5SRPNuQag.kOmoa1n8A7ZhfN1I3grrIrh/2uLHie8iW",
+      "role": "STUDENT",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:42.597176+00:00"
+    }
+  ],
+  "course_categories": [
+    {
+      "id": 1,
+      "name": "Programming",
+      "description": "Core software programming languages",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:38.099689+00:00",
+      "updated_at": "2026-12-15T16:11:38.099696+00:00"
+    },
+    {
+      "id": 2,
+      "name": "Database",
+      "description": "Relational and NoSQL database systems",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:38.314726+00:00",
+      "updated_at": "2026-12-15T16:11:38.314732+00:00"
+    },
+    {
+      "id": 3,
+      "name": "Cloud",
+      "description": "Cloud platforms and infrastructure fundamentals",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:38.524360+00:00",
+      "updated_at": "2026-12-15T16:11:38.524366+00:00"
+    },
+    {
+      "id": 4,
+      "name": "API Development",
+      "description": "RESTful API design and backend frameworks",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:38.734620+00:00",
+      "updated_at": "2026-12-15T16:11:38.734626+00:00"
+    },
+    {
+      "id": 5,
+      "name": "Frontend Development",
+      "description": "Modern web UI and ReactJS",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:38.969329+00:00",
+      "updated_at": "2026-12-15T16:11:38.969335+00:00"
+    },
+    {
+      "id": 6,
+      "name": "Automation",
+      "description": "UI and API test automation",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:39.165589+00:00",
+      "updated_at": "2026-12-15T16:11:39.165594+00:00"
+    }
+  ],
+  "certification_programs": [
+    {
+      "id": 1,
+      "code": "FSD-CERT",
+      "name": "Full Stack Development Engineer Certification",
+      "description": "End-to-end pathway covering Python, FastAPI, SQL, ReactJS, and Cloud.",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.921502+00:00",
+      "updated_at": "2026-12-15T16:11:40.921507+00:00"
+    }
+  ],
+  "courses": [
+    {
+      "id": 1,
+      "code": "PY101",
+      "name": "Python Programming",
+      "category_id": 1,
+      "description": "Complete Python programming fundamentals with 10 recorded lessons.",
+      "thumbnail_url": null,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:39.392962+00:00",
+      "updated_at": "2026-12-15T16:11:39.392967+00:00"
+    },
+    {
+      "id": 2,
+      "code": "JAVA101",
+      "name": "Java Programming",
+      "category_id": 1,
+      "description": "Object-oriented Java development.",
+      "thumbnail_url": null,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:39.632843+00:00",
+      "updated_at": "2026-12-15T16:11:39.632849+00:00"
+    },
+    {
+      "id": 3,
+      "code": "API101",
+      "name": "FastAPI Development",
+      "category_id": 4,
+      "description": "Build fast REST APIs with FastAPI and Pydantic.",
+      "thumbnail_url": null,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:39.856379+00:00",
+      "updated_at": "2026-12-15T16:11:39.856386+00:00"
+    },
+    {
+      "id": 4,
+      "code": "SQL101",
+      "name": "SQL Fundamentals",
+      "category_id": 2,
+      "description": "Relational modeling, joins, and SQL queries.",
+      "thumbnail_url": null,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.076650+00:00",
+      "updated_at": "2026-12-15T16:11:40.076656+00:00"
+    },
+    {
+      "id": 5,
+      "code": "FE101",
+      "name": "ReactJS Development",
+      "category_id": 5,
+      "description": "Component-based frontend apps with React.",
+      "thumbnail_url": null,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.310155+00:00",
+      "updated_at": "2026-12-15T16:11:40.310161+00:00"
+    },
+    {
+      "id": 6,
+      "code": "CLD101",
+      "name": "Cloud Fundamentals",
+      "category_id": 3,
+      "description": "AWS, Azure, and cloud deployment basics.",
+      "thumbnail_url": null,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.526736+00:00",
+      "updated_at": "2026-12-15T16:11:40.526742+00:00"
+    }
+  ],
+  "program_courses": [
+    {
+      "id": 1,
+      "program_id": 1,
+      "course_id": 1,
+      "sort_order": 1
+    },
+    {
+      "id": 2,
+      "program_id": 1,
+      "course_id": 3,
+      "sort_order": 2
+    },
+    {
+      "id": 3,
+      "program_id": 1,
+      "course_id": 4,
+      "sort_order": 3
+    },
+    {
+      "id": 4,
+      "program_id": 1,
+      "course_id": 5,
+      "sort_order": 4
+    },
+    {
+      "id": 5,
+      "program_id": 1,
+      "course_id": 6,
+      "sort_order": 5
+    }
+  ],
+  "students": [
+    {
+      "id": 1,
+      "user_id": 3,
+      "student_code": "STU-0001",
+      "first_name": "Rahul",
+      "last_name": "Kumar",
+      "email": "rahul.kumar@gmail.com",
+      "phone": "9876543210",
+      "address": "Bengaluru",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:42.666962+00:00",
+      "updated_at": "2026-12-15T16:11:42.741587+00:00"
+    }
+  ],
+  "enrollment_requests": [
+    {
+      "id": 1,
+      "first_name": "Sneha",
+      "last_name": "Reddy",
+      "email": "sneha.candidate@gmail.com",
+      "phone": "9876512345",
+      "category_id": 1,
+      "program_id": 1,
+      "course_id": null,
+      "comments": "Interested in Full Stack Certification with Python.",
+      "status": "PENDING",
+      "follow_up_notes": null,
+      "student_id": null,
+      "created_at": "2026-12-15T16:11:43.902543+00:00",
+      "updated_at": "2026-12-15T16:11:43.902549+00:00"
+    }
+  ],
+  "student_enrollments": [
+    {
+      "id": 1,
+      "student_id": 1,
+      "program_id": 1,
+      "assigned_date": "2026-12-15T16:11:42.961424+00:00",
+      "is_active": true
+    }
+  ],
+  "lessons": [
+    {
+      "id": 1,
+      "course_id": 1,
+      "title": "Introduction to Python",
+      "description": "Overview of Python syntax, setup, and writing your first script.",
+      "video_url": "https://www.youtube.com/embed/kqtD5dpn9C8",
+      "duration_minutes": 2,
+      "sort_order": 1,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758138+00:00"
+    },
+    {
+      "id": 2,
+      "course_id": 1,
+      "title": "Variables and Data Types",
+      "description": "Strings, integers, floats, booleans, and dynamic typing.",
+      "video_url": "https://www.youtube.com/embed/cQT33yu9pY8",
+      "duration_minutes": 2,
+      "sort_order": 2,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758143+00:00"
+    },
+    {
+      "id": 3,
+      "course_id": 1,
+      "title": "Operators",
+      "description": "Arithmetic, comparison, logical, and assignment operators.",
+      "video_url": "https://www.youtube.com/embed/v5MR5JnKcZI",
+      "duration_minutes": 2,
+      "sort_order": 3,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758144+00:00"
+    },
+    {
+      "id": 4,
+      "course_id": 1,
+      "title": "Conditional Statements",
+      "description": "Using if, elif, and else blocks for decision making.",
+      "video_url": "https://www.youtube.com/embed/DZwmZ8Usvnk",
+      "duration_minutes": 2,
+      "sort_order": 4,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758145+00:00"
+    },
+    {
+      "id": 5,
+      "course_id": 1,
+      "title": "Loops",
+      "description": "for loops, while loops, break, and continue statements.",
+      "video_url": "https://www.youtube.com/embed/6iF8Xb7Z3wQ",
+      "duration_minutes": 2,
+      "sort_order": 5,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758146+00:00"
+    },
+    {
+      "id": 6,
+      "course_id": 1,
+      "title": "Functions",
+      "description": "Defining reusable functions, parameters, and return values.",
+      "video_url": "https://www.youtube.com/embed/9Os0o3wzS_I",
+      "duration_minutes": 2,
+      "sort_order": 6,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758147+00:00"
+    },
+    {
+      "id": 7,
+      "course_id": 1,
+      "title": "Lists, Tuples, Sets and Dictionaries",
+      "description": "Core Python collection types and when to use each.",
+      "video_url": "https://www.youtube.com/embed/W8KRzm-HUcc",
+      "duration_minutes": 2,
+      "sort_order": 7,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758148+00:00"
+    },
+    {
+      "id": 8,
+      "course_id": 1,
+      "title": "Object-Oriented Programming",
+      "description": "Classes, objects, __init__, methods, and inheritance.",
+      "video_url": "https://www.youtube.com/embed/JeznW_7DlB0",
+      "duration_minutes": 2,
+      "sort_order": 8,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758149+00:00"
+    },
+    {
+      "id": 9,
+      "course_id": 1,
+      "title": "Exception Handling",
+      "description": "try, except, else, finally, and raising custom exceptions.",
+      "video_url": "https://www.youtube.com/embed/NIWwJbo-9_8",
+      "duration_minutes": 2,
+      "sort_order": 9,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758150+00:00"
+    },
+    {
+      "id": 10,
+      "course_id": 1,
+      "title": "File Handling",
+      "description": "Reading and writing text/JSON files safely with context managers.",
+      "video_url": "https://www.youtube.com/embed/Uh2ebFW8OYM",
+      "duration_minutes": 2,
+      "sort_order": 10,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:40.758151+00:00"
+    }
+  ],
+  "lesson_progress": [
+    {
+      "id": 1,
+      "student_id": 1,
+      "lesson_id": 1,
+      "is_completed": true,
+      "completed_at": "2026-12-15T16:11:43.255515+00:00"
+    },
+    {
+      "id": 2,
+      "student_id": 1,
+      "lesson_id": 2,
+      "is_completed": true,
+      "completed_at": "2026-12-15T16:11:43.255521+00:00"
+    }
+  ],
+  "mentors": [
+    {
+      "id": 1,
+      "first_name": "Priya",
+      "last_name": "Nair",
+      "email": "priya.mentor@gmail.com",
+      "phone": "9876500101",
+      "specialization": "Python & Backend APIs",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:41.821910+00:00",
+      "updated_at": "2026-12-15T16:11:41.821916+00:00"
+    },
+    {
+      "id": 2,
+      "first_name": "Arjun",
+      "last_name": "Mehta",
+      "email": "arjun.mentor@gmail.com",
+      "phone": "9876500102",
+      "specialization": "ReactJS & Cloud",
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:42.013164+00:00",
+      "updated_at": "2026-12-15T16:11:42.013170+00:00"
+    }
+  ],
+  "groups": [
+    {
+      "id": 1,
+      "name": "Group A",
+      "description": "Full Stack Learner Cohort",
+      "mentor_id": 1,
+      "is_active": true,
+      "created_at": "2026-12-15T16:11:43.443041+00:00",
+      "updated_at": "2026-12-15T16:11:43.443046+00:00"
+    }
+  ],
+  "group_members": [
+    {
+      "id": 1,
+      "group_id": 1,
+      "student_id": 1,
+      "joined_at": "2026-12-15T16:11:43.667917+00:00"
+    }
+  ],
+  "payments": [
+    {
+      "id": 1,
+      "enrollment_request_id": 1,
+      "student_id": null,
+      "amount": 15000.0,
+      "payment_method": "upi",
+      "transaction_reference": "UPI-CAND-101",
+      "payment_date": "2026-12-15T16:11:43.942374+00:00",
+      "payment_status": "PAID",
+      "verified_by": null,
+      "verification_date": null,
+      "created_at": "2026-12-15T16:11:43.942380+00:00"
+    }
+  ]
+}

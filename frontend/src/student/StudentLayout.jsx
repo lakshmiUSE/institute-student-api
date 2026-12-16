@@ -2,13 +2,9 @@ import VdacLogo from "../components/VdacLogo.jsx";
 
 const STUDENT_TABS = [
   { id: "dashboard", label: "Dashboard" },
-  { id: "profile", label: "My Profile" },
-  { id: "courses", label: "My Courses" },
-  { id: "attendance", label: "Attendance" },
-  { id: "fees", label: "Fees" },
-  { id: "examinations", label: "Examinations" },
-  { id: "results", label: "Results" },
-  { id: "notifications", label: "Notifications" },
+  { id: "courses", label: "Courses" },
+  { id: "progress", label: "Learning Progress" },
+  { id: "profile", label: "Profile" },
 ];
 
 export default function StudentLayout({
@@ -53,8 +49,8 @@ export default function StudentLayout({
       <div className="workspace">
         <header className="topbar">
           <div>
-            <div className="topbar-title">Student Dashboard</div>
-            <div className="topbar-sub">Your academic journey at VDAC</div>
+            <div className="topbar-title">Student Learning Portal</div>
+            <div className="topbar-sub">VDAC Certification Pathway</div>
           </div>
           <div className="topbar-actions">
             <span className="mono" style={{ fontSize: 12 }}>

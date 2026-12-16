@@ -4,44 +4,45 @@ import AuthGate from "./components/AuthGate.jsx";
 
 import AdminLayout from "./admin/AdminLayout.jsx";
 import AdminDashboard from "./admin/AdminDashboard.jsx";
+import EnrollmentsPanel from "./admin/EnrollmentsPanel.jsx";
 import StudentsPanel from "./admin/StudentsPanel.jsx";
-import AcademicsPanel from "./admin/AcademicsPanel.jsx";
-import ActivitiesPanel from "./admin/ActivitiesPanel.jsx";
+import ProgramsPanel from "./admin/ProgramsPanel.jsx";
+import CoursesPanel from "./admin/CoursesPanel.jsx";
+import GroupsPanel from "./admin/GroupsPanel.jsx";
+import MentorsPanel from "./admin/MentorsPanel.jsx";
+import PaymentsPanel from "./admin/PaymentsPanel.jsx";
 
 import StudentLayout from "./student/StudentLayout.jsx";
 import StudentDashboard from "./student/StudentDashboard.jsx";
-import StudentProfile from "./student/StudentProfile.jsx";
 import StudentCourses from "./student/StudentCourses.jsx";
-import StudentAttendance from "./student/StudentAttendance.jsx";
-import StudentFees from "./student/StudentFees.jsx";
-import StudentExaminations from "./student/StudentExaminations.jsx";
-import StudentResults from "./student/StudentResults.jsx";
-import StudentNotifications from "./student/StudentNotifications.jsx";
+import CourseLearningPage from "./student/CourseLearningPage.jsx";
+import StudentProgress from "./student/StudentProgress.jsx";
+import StudentProfile from "./student/StudentProfile.jsx";
 
 export default function App() {
   const [authed, setAuthed] = useState(Boolean(getToken()));
   const [role, setCurrentRole] = useState(getRole());
   const [adminTab, setAdminTab] = useState("dashboard");
   const [studentTab, setStudentTab] = useState("dashboard");
+  const [activeCourseId, setActiveCourseId] = useState(null);
   const [toasts, setToasts] = useState([]);
 
   // Admin state
-  const [students, setStudents] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [batches, setBatches] = useState([]);
+  const [adminStats, setAdminStats] = useState(null);
   const [enrollments, setEnrollments] = useState([]);
-  const [attendance, setAttendance] = useState([]);
-  const [feePayments, setFeePayments] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [programs, setPrograms] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [groups, setGroups] = useState([]);
+  const [mentors, setMentors] = useState([]);
+  const [payments, setPayments] = useState([]);
 
   // Student state
   const [studentDashboard, setStudentDashboard] = useState(null);
   const [studentProfile, setStudentProfile] = useState(null);
+  const [studentPrograms, setStudentPrograms] = useState([]);
   const [studentCourses, setStudentCourses] = useState([]);
-  const [studentAttendance, setStudentAttendance] = useState([]);
-  const [studentFees, setStudentFees] = useState(null);
-  const [studentExaminations, setStudentExaminations] = useState([]);
-  const [studentResults, setStudentResults] = useState([]);
-  const [studentNotifications, setStudentNotifications] = useState([]);
 
   const pushToast = useCallback((message, type = "notice") => {
     const id = Date.now() + Math.random();
@@ -58,6 +59,7 @@ export default function App() {
   function handleLogout() {
     setToken("");
     setRole("");
+    setActiveCourseId(null);
     setAuthed(false);
   }
 
@@ -65,41 +67,39 @@ export default function App() {
     if (!getToken()) return;
     try {
       if (getRole() === "student") {
-        const [dash, me, co, at, fe, ex, res, notifs] = await Promise.all([
+        const [dash, prof, progs, co] = await Promise.all([
           api.getStudentDashboard(),
-          api.getStudentMe(),
+          api.getStudentProfile(),
+          api.getStudentPrograms(),
           api.getStudentCourses(),
-          api.getStudentAttendance(),
-          api.getStudentFees(),
-          api.getStudentExaminations(),
-          api.getStudentExamResults(),
-          api.getStudentNotifications(),
         ]);
         setStudentDashboard(dash);
-        setStudentProfile(me);
+        setStudentProfile(prof);
+        setStudentPrograms(progs);
         setStudentCourses(co);
-        setStudentAttendance(at);
-        setStudentFees(fe);
-        setStudentExaminations(ex);
-        setStudentResults(res);
-        setStudentNotifications(notifs);
         return;
       }
 
-      const [st, co, ba, en, at, fp] = await Promise.all([
-        api.listStudents(),
-        api.listCourses(),
-        api.listBatches(),
-        api.listEnrollments(),
-        api.listAttendance(),
-        api.listFeePayments(),
+      const [stats, enr, st, progs, co, cats, grps, ments, pays] = await Promise.all([
+        api.getAdminDashboard(),
+        api.listAdminEnrollments(),
+        api.listAdminStudents(),
+        api.listAdminPrograms(),
+        api.listAdminCourses(),
+        api.listAdminCategories(),
+        api.listAdminGroups(),
+        api.listAdminMentors(),
+        api.listAdminPayments(),
       ]);
+      setAdminStats(stats);
+      setEnrollments(enr);
       setStudents(st);
+      setPrograms(progs);
       setCourses(co);
-      setBatches(ba);
-      setEnrollments(en);
-      setAttendance(at);
-      setFeePayments(fp);
+      setCategories(cats);
+      setGroups(grps);
+      setMentors(ments);
+      setPayments(pays);
     } catch (err) {
       if (err.message.toLowerCase().includes("credentials")) {
         handleLogout();
@@ -115,6 +115,11 @@ export default function App() {
     }
   }, [authed, refreshAll]);
 
+  function openCourseLearning(courseId) {
+    setActiveCourseId(courseId);
+    setStudentTab("courses");
+  }
+
   if (!authed) {
     return (
       <AuthGate
@@ -122,6 +127,7 @@ export default function App() {
           setCurrentRole(nextRole);
           setAdminTab("dashboard");
           setStudentTab("dashboard");
+          setActiveCourseId(null);
           setAuthed(true);
         }}
       />
@@ -134,30 +140,49 @@ export default function App() {
         <StudentLayout
           profile={studentProfile}
           activeTab={studentTab}
-          onSelectTab={setStudentTab}
+          onSelectTab={(tab) => {
+            setActiveCourseId(null);
+            setStudentTab(tab);
+          }}
           onRefresh={refreshAll}
           onLogout={handleLogout}
         >
-          {studentTab === "dashboard" && (
-            <StudentDashboard dashboard={studentDashboard} onNavigate={setStudentTab} />
-          )}
-          {studentTab === "profile" && (
-            <StudentProfile
-              profile={studentProfile}
-              onRefresh={refreshAll}
+          {activeCourseId ? (
+            <CourseLearningPage
+              courseId={activeCourseId}
+              onBack={() => setActiveCourseId(null)}
+              onProgressUpdated={refreshAll}
               onError={(msg) => pushToast(msg, "error")}
               onNotice={(msg) => pushToast(msg, "notice")}
             />
-          )}
-          {studentTab === "courses" && <StudentCourses courses={studentCourses} />}
-          {studentTab === "attendance" && <StudentAttendance attendance={studentAttendance} />}
-          {studentTab === "fees" && <StudentFees fees={studentFees} />}
-          {studentTab === "examinations" && (
-            <StudentExaminations examinations={studentExaminations} />
-          )}
-          {studentTab === "results" && <StudentResults results={studentResults} />}
-          {studentTab === "notifications" && (
-            <StudentNotifications notifications={studentNotifications} />
+          ) : (
+            <>
+              {studentTab === "dashboard" && (
+                <StudentDashboard
+                  dashboard={studentDashboard}
+                  onNavigate={setStudentTab}
+                  onOpenCourse={openCourseLearning}
+                />
+              )}
+              {studentTab === "courses" && (
+                <StudentCourses courses={studentCourses} onOpenCourse={openCourseLearning} />
+              )}
+              {studentTab === "progress" && (
+                <StudentProgress
+                  programs={studentPrograms}
+                  courses={studentCourses}
+                  onOpenCourse={openCourseLearning}
+                />
+              )}
+              {studentTab === "profile" && (
+                <StudentProfile
+                  profile={studentProfile}
+                  onRefresh={refreshAll}
+                  onError={(msg) => pushToast(msg, "error")}
+                  onNotice={(msg) => pushToast(msg, "notice")}
+                />
+              )}
+            </>
           )}
         </StudentLayout>
       ) : (
@@ -168,42 +193,66 @@ export default function App() {
           onLogout={handleLogout}
         >
           {adminTab === "dashboard" && (
-            <AdminDashboard
-              students={students}
-              courses={courses}
-              batches={batches}
+            <AdminDashboard stats={adminStats} onNavigate={setAdminTab} />
+          )}
+          {adminTab === "enrollments" && (
+            <EnrollmentsPanel
               enrollments={enrollments}
-              feePayments={feePayments}
-              onNavigate={setAdminTab}
+              programs={programs}
+              onRefresh={refreshAll}
+              onError={(msg) => pushToast(msg, "error")}
+              onNotice={(msg) => pushToast(msg, "notice")}
             />
           )}
           {adminTab === "students" && (
             <StudentsPanel
               students={students}
+              programs={programs}
               onRefresh={refreshAll}
               onError={(msg) => pushToast(msg, "error")}
               onNotice={(msg) => pushToast(msg, "notice")}
             />
           )}
-          {adminTab === "academics" && (
-            <AcademicsPanel
-              students={students}
+          {adminTab === "programs" && (
+            <ProgramsPanel
+              programs={programs}
               courses={courses}
-              batches={batches}
-              enrollments={enrollments}
               onRefresh={refreshAll}
               onError={(msg) => pushToast(msg, "error")}
               onNotice={(msg) => pushToast(msg, "notice")}
             />
           )}
-          {adminTab === "activities" && (
-            <ActivitiesPanel
-              students={students}
+          {adminTab === "courses" && (
+            <CoursesPanel
               courses={courses}
-              batches={batches}
+              categories={categories}
+              onRefresh={refreshAll}
+              onError={(msg) => pushToast(msg, "error")}
+              onNotice={(msg) => pushToast(msg, "notice")}
+            />
+          )}
+          {adminTab === "groups" && (
+            <GroupsPanel
+              groups={groups}
+              mentors={mentors}
+              students={students}
+              onRefresh={refreshAll}
+              onError={(msg) => pushToast(msg, "error")}
+              onNotice={(msg) => pushToast(msg, "notice")}
+            />
+          )}
+          {adminTab === "mentors" && (
+            <MentorsPanel
+              mentors={mentors}
+              onRefresh={refreshAll}
+              onError={(msg) => pushToast(msg, "error")}
+              onNotice={(msg) => pushToast(msg, "notice")}
+            />
+          )}
+          {adminTab === "payments" && (
+            <PaymentsPanel
+              payments={payments}
               enrollments={enrollments}
-              attendance={attendance}
-              feePayments={feePayments}
               onRefresh={refreshAll}
               onError={(msg) => pushToast(msg, "error")}
               onNotice={(msg) => pushToast(msg, "notice")}
