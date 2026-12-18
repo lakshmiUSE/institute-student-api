@@ -1,0 +1,444 @@
+{
+  "examinations": [
+    {
+      "id": 1,
+      "course_id": 1,
+      "title": "Python Mid-Term",
+      "exam_date": "2026-02-15",
+      "max_marks": 100.0,
+      "passing_marks": 40.0
+    },
+    {
+      "id": 2,
+      "course_id": 2,
+      "title": "Frontend Quiz",
+      "exam_date": "2026-02-20",
+      "max_marks": 100.0,
+      "passing_marks": 40.0
+    },
+    {
+      "id": 3,
+      "course_id": 3,
+      "title": "SQL & Stats Exam",
+      "exam_date": "2026-02-25",
+      "max_marks": 100.0,
+      "passing_marks": 40.0
+    },
+    {
+      "id": 4,
+      "course_id": 1,
+      "title": "Basic Python",
+      "exam_date": "2026-12-09",
+      "max_marks": 100.0,
+      "passing_marks": 40.0
+    },
+    {
+      "id": 5,
+      "course_id": 1,
+      "title": "Mid",
+      "exam_date": "2026-12-15",
+      "max_marks": 100.0,
+      "passing_marks": 40.0
+    }
+  ],
+  "admin_users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "email": "admin@gmail.com",
+      "hashed_password": "$2b$12$niJrthFoDAkVqHSMI1rgjO7S2.iBP9S2ijZxtyH3yhbNfFHPjqiRG",
+      "is_active": true
+    },
+    {
+      "id": 5,
+      "username": "admin1",
+      "email": "admin1@gmail.com",
+      "hashed_password": "$2b$12$Gw18kQA.X26G4YBbV1qmduz0cenx5tYhK10Q11qzKbwBlOR1tYuPS",
+      "is_active": true
+    },
+    {
+      "id": 6,
+      "username": "admin2",
+      "email": "admin2@gmail.com",
+      "hashed_password": "$2b$12$OdICQtRKf9dhve.4bv.IQ.P9T7IWCt.xC7tVAu4e3OsOAYKdxIy.S",
+      "is_active": true
+    },
+    {
+      "id": 7,
+      "username": "admin3",
+      "email": "admin3@gmail.com",
+      "hashed_password": "$2b$12$kWHkgbFq.rfQecp9I.6TdOoFhlcM0kvWjNJ3kVJR66QXYA8fPXtDK",
+      "is_active": true
+    }
+  ],
+  "courses": [
+    {
+      "id": 1,
+      "code": "PY101",
+      "name": "Python Programming",
+      "duration_weeks": 12,
+      "fee_amount": 15000.0,
+      "is_active": true
+    },
+    {
+      "id": 2,
+      "code": "WD201",
+      "name": "Web Development",
+      "duration_weeks": 10,
+      "fee_amount": 12000.0,
+      "is_active": true
+    },
+    {
+      "id": 3,
+      "code": "DS301",
+      "name": "Data Science & SQL",
+      "duration_weeks": 14,
+      "fee_amount": 18000.0,
+      "is_active": true
+    }
+  ],
+  "batches": [
+    {
+      "id": 1,
+      "course_id": 1,
+      "name": "PY-01",
+      "trainer_name": "Priya Nair",
+      "schedule": "Mon-Fri 09:00-11:00",
+      "start_date": "2026-01-10",
+      "max_capacity": 30
+    },
+    {
+      "id": 2,
+      "course_id": 2,
+      "name": "WD-01",
+      "trainer_name": "Arjun Mehta",
+      "schedule": "Mon-Fri 18:00-20:00",
+      "start_date": "2026-01-15",
+      "max_capacity": 25
+    },
+    {
+      "id": 3,
+      "course_id": 3,
+      "name": "DS-01",
+      "trainer_name": "Dr. Kavita Rao",
+      "schedule": "Sat-Sun 10:00-13:00",
+      "start_date": "2026-02-01",
+      "max_capacity": 20
+    }
+  ],
+  "students": [
+    {
+      "id": 1,
+      "student_code": "STU-0001",
+      "first_name": "Rohit",
+      "last_name": "Sharma",
+      "email": "rohit@gmail.com",
+      "phone": "8125176324",
+      "address": "Vizag",
+      "hashed_password": "$2b$12$ciME8zfO4DGBySh7gxwaaOPFw1U20w5246sapjB2RiGK1Lymq1DRy",
+      "is_active": true,
+      "created_at": "2026-12-08T03:03:15.321326+00:00"
+    },
+    {
+      "id": 2,
+      "student_code": "STU-0002",
+      "first_name": "Virat",
+      "last_name": "Kohli",
+      "email": "virat@gmail.com",
+      "phone": "123456789",
+      "address": "Hydearbad",
+      "hashed_password": "$2b$12$2BXgt69BMXdti6MLbV5x2OvSRj0UM2kJU0aGs8wkA3x66X9tRQPgu",
+      "is_active": true,
+      "created_at": "2026-12-08T03:11:42.320670+00:00"
+    },
+    {
+      "id": 8,
+      "student_code": "STU-0008",
+      "first_name": "Rahul",
+      "last_name": "Kumar",
+      "email": "rahul.kumar@gmail.com",
+      "phone": "9876543210",
+      "address": "Bengaluru",
+      "hashed_password": "$2b$12$KUO7695FeI8h1GivJ2Q1CeHlGBLWbjikYuJftxrq86z9wGFH8bFka",
+      "is_active": true,
+      "created_at": "2026-12-08T15:12:57.925101+00:00"
+    },
+    {
+      "id": 9,
+      "student_code": "STU-0009",
+      "first_name": "Ananya",
+      "last_name": "Sharma",
+      "email": "ananya.sharma@gmail.com",
+      "phone": "9876543211",
+      "address": "Hyderabad",
+      "hashed_password": "$2b$12$GyzvyNVQLPomtfDWuLNIKuK8ZSgX/aKzzSljbqLbPEMWkf43Wc.z2",
+      "is_active": true,
+      "created_at": "2026-12-08T15:12:58.895998+00:00"
+    },
+    {
+      "id": 10,
+      "student_code": "STU-0010",
+      "first_name": "Vikram",
+      "last_name": "Patel",
+      "email": "vikram.patel@gmail.com",
+      "phone": "9876543212",
+      "address": "Ahmedabad",
+      "hashed_password": "$2b$12$MKU5n58Cs6kzDeCLMfsepu11svxlLrnqjxHfANsURyiTu.TecSzqu",
+      "is_active": true,
+      "created_at": "2026-12-08T15:12:59.974789+00:00"
+    },
+    {
+      "id": 11,
+      "student_code": "STU-0011",
+      "first_name": "Rahul",
+      "last_name": "Kumar",
+      "email": "rahul@gmail.com",
+      "phone": "123456789",
+      "address": "Bengulur",
+      "hashed_password": "$2b$12$YprFi.HAs6p6OcnWVJ247O25cWprzgGr8R7HxhwJTJt88FlzlKqlW",
+      "is_active": true,
+      "created_at": "2026-12-09T03:06:59.964691+00:00"
+    }
+  ],
+  "enrollments": [
+    {
+      "id": 8,
+      "student_id": 8,
+      "course_id": 1,
+      "batch_id": 1,
+      "enrollment_date": "2026-12-08",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 9,
+      "student_id": 8,
+      "course_id": 2,
+      "batch_id": 2,
+      "enrollment_date": "2026-12-08",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 10,
+      "student_id": 9,
+      "course_id": 1,
+      "batch_id": 1,
+      "enrollment_date": "2026-12-08",
+      "status": "ACTIVE"
+    },
+    {
+      "id": 11,
+      "student_id": 10,
+      "course_id": 2,
+      "batch_id": 2,
+      "enrollment_date": "2026-12-08",
+      "status": "ACTIVE"
+    }
+  ],
+  "attendances": [
+    {
+      "id": 29,
+      "student_id": 8,
+      "batch_id": 1,
+      "date": "2026-12-07",
+      "status": "PRESENT"
+    },
+    {
+      "id": 30,
+      "student_id": 8,
+      "batch_id": 1,
+      "date": "2026-12-06",
+      "status": "PRESENT"
+    },
+    {
+      "id": 31,
+      "student_id": 8,
+      "batch_id": 2,
+      "date": "2026-12-07",
+      "status": "PRESENT"
+    },
+    {
+      "id": 32,
+      "student_id": 8,
+      "batch_id": 2,
+      "date": "2026-12-06",
+      "status": "PRESENT"
+    },
+    {
+      "id": 33,
+      "student_id": 9,
+      "batch_id": 1,
+      "date": "2026-12-07",
+      "status": "PRESENT"
+    },
+    {
+      "id": 34,
+      "student_id": 9,
+      "batch_id": 1,
+      "date": "2026-12-06",
+      "status": "PRESENT"
+    },
+    {
+      "id": 35,
+      "student_id": 10,
+      "batch_id": 2,
+      "date": "2026-12-07",
+      "status": "PRESENT"
+    },
+    {
+      "id": 36,
+      "student_id": 10,
+      "batch_id": 2,
+      "date": "2026-12-06",
+      "status": "PRESENT"
+    },
+    {
+      "id": 37,
+      "student_id": 8,
+      "batch_id": 1,
+      "date": "2026-12-01",
+      "status": "PRESENT"
+    },
+    {
+      "id": 38,
+      "student_id": 9,
+      "batch_id": 1,
+      "date": "2026-12-01",
+      "status": "ABSENT"
+    }
+  ],
+  "exam_marks": [
+    {
+      "id": 7,
+      "examination_id": 1,
+      "student_id": 8,
+      "marks_obtained": 85.0
+    },
+    {
+      "id": 8,
+      "examination_id": 1,
+      "student_id": 9,
+      "marks_obtained": 92.0
+    },
+    {
+      "id": 9,
+      "examination_id": 2,
+      "student_id": 8,
+      "marks_obtained": 88.0
+    },
+    {
+      "id": 10,
+      "examination_id": 2,
+      "student_id": 10,
+      "marks_obtained": 67.0
+    }
+  ],
+  "fee_payments": [
+    {
+      "id": 7,
+      "enrollment_id": 8,
+      "student_id": 8,
+      "amount_paid": 10000.0,
+      "payment_date": "2026-12-08",
+      "payment_method": "upi",
+      "transaction_number": "UPI-1001"
+    },
+    {
+      "id": 8,
+      "enrollment_id": 9,
+      "student_id": 8,
+      "amount_paid": 12000.0,
+      "payment_date": "2026-12-08",
+      "payment_method": "card",
+      "transaction_number": "CARD-2002"
+    },
+    {
+      "id": 9,
+      "enrollment_id": 10,
+      "student_id": 9,
+      "amount_paid": 15000.0,
+      "payment_date": "2026-12-08",
+      "payment_method": "bank_transfer",
+      "transaction_number": "NEFT-3003"
+    }
+  ],
+  "lessons": [],
+  "certification_programs": [],
+  "program_courses": [],
+  "course_categories": [
+    {
+      "id": 1,
+      "name": "Programming",
+      "description": "Core software programming languages",
+      "is_active": true,
+      "created_at": "2026-12-15T16:10:52.587190+00:00",
+      "updated_at": "2026-12-15T16:10:52.587196+00:00"
+    },
+    {
+      "id": 2,
+      "name": "Database",
+      "description": "Relational and NoSQL database systems",
+      "is_active": true,
+      "created_at": "2026-12-15T16:10:52.781681+00:00",
+      "updated_at": "2026-12-15T16:10:52.781686+00:00"
+    },
+    {
+      "id": 3,
+      "name": "Cloud",
+      "description": "Cloud platforms and infrastructure fundamentals",
+      "is_active": true,
+      "created_at": "2026-12-15T16:10:52.979820+00:00",
+      "updated_at": "2026-12-15T16:10:52.979826+00:00"
+    },
+    {
+      "id": 4,
+      "name": "API Development",
+      "description": "RESTful API design and backend frameworks",
+      "is_active": true,
+      "created_at": "2026-12-15T16:10:53.183865+00:00",
+      "updated_at": "2026-12-15T16:10:53.183872+00:00"
+    },
+    {
+      "id": 5,
+      "name": "Frontend Development",
+      "description": "Modern web UI and ReactJS",
+      "is_active": true,
+      "created_at": "2026-12-15T16:10:53.376784+00:00",
+      "updated_at": "2026-12-15T16:10:53.376790+00:00"
+    },
+    {
+      "id": 6,
+      "name": "Automation",
+      "description": "UI and API test automation",
+      "is_active": true,
+      "created_at": "2026-12-15T16:10:53.578351+00:00",
+      "updated_at": "2026-12-15T16:10:53.578355+00:00"
+    }
+  ],
+  "enrollment_requests": [],
+  "student_enrollments": [],
+  "lesson_progress": [],
+  "mentors": [],
+  "groups": [],
+  "group_members": [],
+  "payments": [],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin1",
+      "email": "admin1@gmail.com",
+      "hashed_password": "$2b$12$5beOesYyJ7QyxM/7FrloHuvloiTXPelL8zptGIWKhsK5AMn8ll/NW",
+      "role": "ADMIN",
+      "is_active": true,
+      "created_at": "2026-12-15T16:10:52.403456+00:00"
+    },
+    {
+      "id": 2,
+      "username": "admin2",
+      "email": "admin2@gmail.com",
+      "hashed_password": "$2b$12$apdrQC9Icb383p.Oh68iV.OpichgtmsTVDAiNbBVj.VS/TmDADOs.",
+      "role": "ADMIN",
+      "is_active": true,
+      "created_at": "2026-12-15T16:10:52.403463+00:00"
+    }
+  ]
+}

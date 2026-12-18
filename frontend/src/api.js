@@ -1,26 +1,26 @@
-const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/v1";
+const API_BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
 
 export function getToken() {
-  return localStorage.getItem("ims_token") || "";
+  return localStorage.getItem("ims_token") || sessionStorage.getItem("ims_token") || "";
 }
 
-export function setToken(token) {
+export function setToken(token, remember = true) {
+  localStorage.removeItem("ims_token");
+  sessionStorage.removeItem("ims_token");
   if (token) {
-    localStorage.setItem("ims_token", token);
-  } else {
-    localStorage.removeItem("ims_token");
+    (remember ? localStorage : sessionStorage).setItem("ims_token", token);
   }
 }
 
 export function getRole() {
-  return localStorage.getItem("ims_role") || "admin";
+  return localStorage.getItem("ims_role") || sessionStorage.getItem("ims_role") || "admin";
 }
 
-export function setRole(role) {
+export function setRole(role, remember = true) {
+  localStorage.removeItem("ims_role");
+  sessionStorage.removeItem("ims_role");
   if (role) {
-    localStorage.setItem("ims_role", role);
-  } else {
-    localStorage.removeItem("ims_role");
+    (remember ? localStorage : sessionStorage).setItem("ims_role", role);
   }
 }
 
@@ -48,66 +48,141 @@ async function request(path, options = {}) {
 export const api = {
   baseUrl: API_BASE,
 
-  registerAdmin: (payload) =>
-    request("/auth/register", { method: "POST", body: JSON.stringify(payload) }),
-
-  loginAdmin: (username, password) =>
+  // Auth
+  login: (identifier, password, role, rememberMe = false) =>
     request("/auth/login", {
       method: "POST",
-      body: new URLSearchParams({ username, password }),
+      body: new URLSearchParams({
+        username: identifier,
+        password,
+        role,
+        remember_me: String(rememberMe),
+      }),
     }),
+  getMe: () => request("/auth/me"),
+  logout: () => request("/auth/logout", { method: "POST" }),
 
-  registerStudentAccount: (payload) =>
-    request("/auth/student/register", { method: "POST", body: JSON.stringify(payload) }),
-
-  loginStudent: (email, password) =>
-    request("/auth/student/login", {
-      method: "POST",
-      body: new URLSearchParams({ username: email, password }),
-    }),
-
-  // Students & Reports
-  listStudents: () => request("/students"),
-  createStudent: (payload) =>
-    request("/students", { method: "POST", body: JSON.stringify(payload) }),
-  updateStudent: (id, payload) =>
-    request(`/students/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
-  deactivateStudent: (id) => request(`/students/${id}`, { method: "DELETE" }),
-  getStudentReport: (id) => request(`/students/${id}/report`),
-
-  // Courses, Batches, Enrollments
-  listCourses: () => request("/courses"),
-  createCourse: (payload) =>
-    request("/courses", { method: "POST", body: JSON.stringify(payload) }),
-  listBatches: () => request("/batches"),
-  createBatch: (payload) =>
-    request("/batches", { method: "POST", body: JSON.stringify(payload) }),
-  listEnrollments: () => request("/enrollments"),
-  createEnrollment: (payload) =>
+  // Public Enrollment
+  getPublicCategories: () => request("/categories"),
+  getPublicPrograms: () => request("/programs"),
+  submitPublicEnrollment: (payload) =>
     request("/enrollments", { method: "POST", body: JSON.stringify(payload) }),
 
-  // Attendance, Fees, Exams
-  listAttendance: () => request("/attendance"),
-  markAttendance: (payload) =>
-    request("/attendance", { method: "POST", body: JSON.stringify(payload) }),
-  listFeePayments: () => request("/fees/payments"),
-  recordFeePayment: (payload) =>
-    request("/fees/payments", { method: "POST", body: JSON.stringify(payload) }),
-  getFeeSummary: (enrollmentId) => request(`/fees/enrollments/${enrollmentId}`),
-  createExam: (payload) =>
-    request("/examinations", { method: "POST", body: JSON.stringify(payload) }),
-  addExamMark: (examId, payload) =>
-    request(`/examinations/${examId}/marks`, { method: "POST", body: JSON.stringify(payload) }),
-  listExamResults: (examId) => request(`/examinations/${examId}/results`),
-
   // Student Portal
-  getStudentMe: () => request("/student/me"),
-  getStudentEnrollments: () => request("/student/enrollments"),
-  getStudentAttendance: () => request("/student/attendance"),
-  getStudentFees: () => request("/student/fees"),
-  payStudentFee: (payload) =>
-    request("/student/fees/payments", { method: "POST", body: JSON.stringify(payload) }),
-  getStudentExamResults: () => request("/student/exams/results"),
-  getStudentReportSelf: () => request("/student/report"),
-};
+  getStudentDashboard: () => request("/student/dashboard"),
+  getStudentProfile: () => request("/student/profile"),
+  updateStudentProfile: (payload) =>
+    request("/student/profile", { method: "PATCH", body: JSON.stringify(payload) }),
+  getStudentPrograms: () => request("/student/programs"),
+  getStudentCourses: () => request("/student/courses"),
+  getStudentCourseDetail: (courseId) => request(`/student/courses/${courseId}`),
+  getStudentCourseLessons: (courseId) => request(`/student/courses/${courseId}/lessons`),
+  markLessonProgress: (lessonId, isCompleted = true) =>
+    request(`/student/lessons/${lessonId}/progress`, {
+      method: "PUT",
+      body: JSON.stringify({ is_completed: isCompleted }),
+    }),
 
+  // Admin Dashboard
+  getAdminDashboard: () => request("/admin/dashboard"),
+
+  // Admin Enrollments
+  listAdminEnrollments: (statusFilter = "", search = "") => {
+    const params = new URLSearchParams();
+    if (statusFilter) params.set("status_filter", statusFilter);
+    if (search) params.set("search", search);
+    const qs = params.toString();
+    return request(`/admin/enrollments${qs ? `?${qs}` : ""}`);
+  },
+  updateEnrollmentStatus: (id, payload) =>
+    request(`/admin/enrollments/${id}/status`, { method: "PATCH", body: JSON.stringify(payload) }),
+  createStudentAccount: (id, payload) =>
+    request(`/admin/enrollments/${id}/create-account`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  // Admin Students
+  listAdminStudents: () => request("/admin/students"),
+  getAdminStudent: (id) => request(`/admin/students/${id}`),
+  updateAdminStudent: (id, payload) =>
+    request(`/admin/students/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  assignStudentProgram: (id, programId) =>
+    request(`/admin/students/${id}/enrollments`, {
+      method: "POST",
+      body: JSON.stringify({ program_id: programId }),
+    }),
+
+  // Admin Categories
+  listAdminCategories: () => request("/admin/categories"),
+  createCategory: (payload) =>
+    request("/admin/categories", { method: "POST", body: JSON.stringify(payload) }),
+  updateCategory: (id, payload) =>
+    request(`/admin/categories/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteCategory: (id) => request(`/admin/categories/${id}`, { method: "DELETE" }),
+
+  // Admin Courses & Lessons
+  listAdminCourses: (categoryId = "") =>
+    request(`/admin/courses${categoryId ? `?category_id=${categoryId}` : ""}`),
+  createCourse: (payload) =>
+    request("/admin/courses", { method: "POST", body: JSON.stringify(payload) }),
+  updateCourse: (id, payload) =>
+    request(`/admin/courses/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteCourse: (id) => request(`/admin/courses/${id}`, { method: "DELETE" }),
+  listCourseLessons: (courseId) => request(`/admin/courses/${courseId}/lessons`),
+  createLesson: (courseId, payload) =>
+    request(`/admin/courses/${courseId}/lessons`, { method: "POST", body: JSON.stringify(payload) }),
+  deleteLesson: (lessonId) => request(`/admin/lessons/${lessonId}`, { method: "DELETE" }),
+
+  // Admin Programs
+  listAdminPrograms: () => request("/admin/programs"),
+  createProgram: (payload) =>
+    request("/admin/programs", { method: "POST", body: JSON.stringify(payload) }),
+  updateProgram: (id, payload) =>
+    request(`/admin/programs/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteProgram: (id) => request(`/admin/programs/${id}`, { method: "DELETE" }),
+  addProgramCourse: (programId, payload) =>
+    request(`/admin/programs/${programId}/courses`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  removeProgramCourse: (programId, courseId) =>
+    request(`/admin/programs/${programId}/courses/${courseId}`, { method: "DELETE" }),
+
+  // Admin Groups & Mentors
+  listAdminGroups: () => request("/admin/groups"),
+  createGroup: (payload) =>
+    request("/admin/groups", { method: "POST", body: JSON.stringify(payload) }),
+  updateGroup: (id, payload) =>
+    request(`/admin/groups/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteGroup: (id) => request(`/admin/groups/${id}`, { method: "DELETE" }),
+  addGroupMembers: (groupId, studentIds) =>
+    request(`/admin/groups/${groupId}/members`, {
+      method: "POST",
+      body: JSON.stringify({ student_ids: studentIds }),
+    }),
+  removeGroupMember: (groupId, studentId) =>
+    request(`/admin/groups/${groupId}/members/${studentId}`, { method: "DELETE" }),
+  assignGroupMentor: (groupId, mentorId) =>
+    request(`/admin/groups/${groupId}/mentor`, {
+      method: "PUT",
+      body: JSON.stringify({ mentor_id: mentorId }),
+    }),
+
+  listAdminMentors: () => request("/admin/mentors"),
+  createMentor: (payload) =>
+    request("/admin/mentors", { method: "POST", body: JSON.stringify(payload) }),
+  updateMentor: (id, payload) =>
+    request(`/admin/mentors/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteMentor: (id) => request(`/admin/mentors/${id}`, { method: "DELETE" }),
+
+  // Admin Payments
+  listAdminPayments: () => request("/admin/payments"),
+  createPayment: (payload) =>
+    request("/admin/payments", { method: "POST", body: JSON.stringify(payload) }),
+  updatePaymentStatus: (id, paymentStatus) =>
+    request(`/admin/payments/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ payment_status: paymentStatus }),
+    }),
+};

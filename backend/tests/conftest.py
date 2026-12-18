@@ -1,11 +1,17 @@
+import os
+
+os.environ["DATABASE_URL"] = "sqlite://"
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.auth.auth_service import hash_password
 from app.database import Base, get_db
 from app.main import app
+from app.model.models import User, UserRole
 
 
 @pytest.fixture()
@@ -25,12 +31,25 @@ def client():
     Base.metadata.create_all(bind=engine)
     TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
+    # Seed one admin user for tests
+    db = TestingSessionLocal()
+    db.add(
+        User(
+            username="admin1",
+            email="admin1@gmail.com",
+            hashed_password=hash_password("AdminPass123"),
+            role=UserRole.ADMIN,
+        )
+    )
+    db.commit()
+    db.close()
+
     def override_get_db():
-        db = TestingSessionLocal()
+        db_sess = TestingSessionLocal()
         try:
-            yield db
+            yield db_sess
         finally:
-            db.close()
+            db_sess.close()
 
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
@@ -40,13 +59,10 @@ def client():
 
 
 @pytest.fixture()
-def auth_headers(client):
-    client.post(
-        "/api/v1/auth/register",
-        json={"username": "admin", "email": "admin@institute.edu", "password": "Password123"},
-    )
+def admin_headers(client):
     res = client.post(
-        "/api/v1/auth/login",
-        data={"username": "admin", "password": "Password123"},
+        "/api/auth/login",
+        data={"username": "admin1", "password": "AdminPass123", "role": "admin"},
     )
+    assert res.status_code == 200
     return {"Authorization": f"Bearer {res.json()['access_token']}"}
