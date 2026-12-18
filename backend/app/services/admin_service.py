@@ -1,3 +1,7 @@
+import math
+import re
+from urllib.parse import parse_qs, urlparse
+import httpx
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
@@ -266,6 +270,57 @@ def remove_course_from_program(db: Session, program_id: int, course_id: int) -> 
 
 
 # --- Lessons ---
+def normalize_video_url(raw_url: str) -> str:
+    """Convert standard YouTube or Google Drive links into embeddable URLs."""
+    url = raw_url.strip()
+    try:
+        parsed = urlparse(url)
+        host = parsed.netloc.lower().removeprefix("www.")
+        if host == "youtu.be":
+            video_id = parsed.path.strip("/").split("/")[0]
+            if video_id:
+                return f"https://www.youtube.com/embed/{video_id}"
+        elif host in ("youtube.com", "m.youtube.com"):
+            if parsed.path.startswith("/embed/"):
+                return url
+            qs = parse_qs(parsed.query)
+            if "v" in qs and qs["v"]:
+                return f"https://www.youtube.com/embed/{qs['v'][0]}"
+            parts = [p for p in parsed.path.split("/") if p]
+            if len(parts) >= 2 and parts[0] in ("shorts", "live"):
+                return f"https://www.youtube.com/embed/{parts[1]}"
+        elif host == "drive.google.com" and "/file/d/" in parsed.path:
+            parts = parsed.path.split("/")
+            idx = parts.index("d")
+            if idx + 1 < len(parts) and parts[idx + 1]:
+                return f"https://drive.google.com/file/d/{parts[idx + 1]}/preview"
+    except Exception:
+        return url
+    return url
+
+
+def extract_video_duration_minutes(embed_url: str) -> int:
+    """Extract duration in minutes from a YouTube video page; fallback to 2 if unavailable."""
+    try:
+        parsed = urlparse(embed_url)
+        if "youtube.com" in parsed.netloc and "/embed/" in parsed.path:
+            video_id = parsed.path.split("/embed/")[-1].split("/")[0]
+            if video_id:
+                res = httpx.get(
+                    f"https://www.youtube.com/watch?v={video_id}",
+                    headers={"User-Agent": "Mozilla/5.0"},
+                    timeout=5.0,
+                    follow_redirects=True,
+                )
+                match = re.search(r'"lengthSeconds":"(\d+)"', res.text)
+                if match:
+                    seconds = int(match.group(1))
+                    return max(1, math.ceil(seconds / 60))
+    except Exception:
+        pass
+    return 2
+
+
 def list_course_lessons(db: Session, course_id: int) -> list[Lesson]:
     _get_or_404(db, Course, course_id, "Course")
     return db.query(Lesson).filter(Lesson.course_id == course_id).order_by(Lesson.sort_order, Lesson.id).all()
@@ -273,7 +328,11 @@ def list_course_lessons(db: Session, course_id: int) -> list[Lesson]:
 
 def create_course_lesson(db: Session, course_id: int, payload: LessonCreate) -> Lesson:
     _get_or_404(db, Course, course_id, "Course")
-    lesson = Lesson(course_id=course_id, **payload.model_dump())
+    data = payload.model_dump()
+    data["video_url"] = normalize_video_url(data["video_url"])
+    if data.get("duration_minutes") is None:
+        data["duration_minutes"] = extract_video_duration_minutes(data["video_url"])
+    lesson = Lesson(course_id=course_id, **data)
     db.add(lesson)
     db.commit()
     db.refresh(lesson)
@@ -282,7 +341,12 @@ def create_course_lesson(db: Session, course_id: int, payload: LessonCreate) -> 
 
 def update_lesson(db: Session, lesson_id: int, payload: LessonUpdate) -> Lesson:
     lesson = _get_or_404(db, Lesson, lesson_id, "Lesson")
-    for k, v in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if "video_url" in updates and updates["video_url"]:
+        updates["video_url"] = normalize_video_url(updates["video_url"])
+        if "duration_minutes" not in updates:
+            updates["duration_minutes"] = extract_video_duration_minutes(updates["video_url"])
+    for k, v in updates.items():
         setattr(lesson, k, v)
     db.commit()
     db.refresh(lesson)

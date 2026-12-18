@@ -19,12 +19,41 @@ import CourseLearningPage from "./student/CourseLearningPage.jsx";
 import StudentProgress from "./student/StudentProgress.jsx";
 import StudentProfile from "./student/StudentProfile.jsx";
 
+const ADMIN_TAB_LIST = [
+  "dashboard",
+  "enrollments",
+  "students",
+  "programs",
+  "courses",
+  "groups",
+  "mentors",
+  "payments",
+];
+
+function parsePath(pathname, currentRole) {
+  const parts = pathname.split("/").filter(Boolean);
+  if (currentRole === "student") {
+    if (parts[0] === "courses" && parts[1] && !Number.isNaN(Number(parts[1]))) {
+      return { tab: "courses", courseId: Number(parts[1]) };
+    }
+    if (["dashboard", "courses", "progress", "profile"].includes(parts[0])) {
+      return { tab: parts[0], courseId: null };
+    }
+    return { tab: "dashboard", courseId: null };
+  }
+  if (parts[0] === "admin" && ADMIN_TAB_LIST.includes(parts[1])) {
+    return { tab: parts[1], courseId: null };
+  }
+  return { tab: "dashboard", courseId: null };
+}
+
 export default function App() {
   const [authed, setAuthed] = useState(Boolean(getToken()));
   const [role, setCurrentRole] = useState(getRole());
-  const [adminTab, setAdminTab] = useState("dashboard");
-  const [studentTab, setStudentTab] = useState("dashboard");
-  const [activeCourseId, setActiveCourseId] = useState(null);
+  const initialRoute = parsePath(window.location.pathname, getRole());
+  const [adminTab, setAdminTab] = useState(getRole() === "admin" ? initialRoute.tab : "dashboard");
+  const [studentTab, setStudentTab] = useState(getRole() === "student" ? initialRoute.tab : "dashboard");
+  const [activeCourseId, setActiveCourseId] = useState(initialRoute.courseId);
   const [toasts, setToasts] = useState([]);
 
   // Admin state
@@ -56,11 +85,18 @@ export default function App() {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  function navigate(path) {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, "", path);
+    }
+  }
+
   function handleLogout() {
     setToken("");
     setRole("");
     setActiveCourseId(null);
     setAuthed(false);
+    navigate("/");
   }
 
   const refreshAll = useCallback(async () => {
@@ -115,9 +151,35 @@ export default function App() {
     }
   }, [authed, refreshAll]);
 
+  useEffect(() => {
+    function onPopState() {
+      const parsed = parsePath(window.location.pathname, getRole());
+      if (getRole() === "student") {
+        setStudentTab(parsed.tab);
+        setActiveCourseId(parsed.courseId);
+      } else {
+        setAdminTab(parsed.tab);
+      }
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  function selectStudentTab(tab) {
+    setActiveCourseId(null);
+    setStudentTab(tab);
+    navigate(`/${tab}`);
+  }
+
+  function selectAdminTab(tab) {
+    setAdminTab(tab);
+    navigate(`/admin/${tab}`);
+  }
+
   function openCourseLearning(courseId) {
     setActiveCourseId(courseId);
     setStudentTab("courses");
+    navigate(`/courses/${courseId}`);
   }
 
   if (!authed) {
@@ -129,6 +191,7 @@ export default function App() {
           setStudentTab("dashboard");
           setActiveCourseId(null);
           setAuthed(true);
+          navigate(nextRole === "student" ? "/dashboard" : "/admin/dashboard");
         }}
       />
     );
@@ -140,17 +203,14 @@ export default function App() {
         <StudentLayout
           profile={studentProfile}
           activeTab={studentTab}
-          onSelectTab={(tab) => {
-            setActiveCourseId(null);
-            setStudentTab(tab);
-          }}
+          onSelectTab={selectStudentTab}
           onRefresh={refreshAll}
           onLogout={handleLogout}
         >
           {activeCourseId ? (
             <CourseLearningPage
               courseId={activeCourseId}
-              onBack={() => setActiveCourseId(null)}
+              onBack={() => selectStudentTab("courses")}
               onProgressUpdated={refreshAll}
               onError={(msg) => pushToast(msg, "error")}
               onNotice={(msg) => pushToast(msg, "notice")}
@@ -160,7 +220,7 @@ export default function App() {
               {studentTab === "dashboard" && (
                 <StudentDashboard
                   dashboard={studentDashboard}
-                  onNavigate={setStudentTab}
+                  onNavigate={selectStudentTab}
                   onOpenCourse={openCourseLearning}
                 />
               )}
@@ -188,12 +248,12 @@ export default function App() {
       ) : (
         <AdminLayout
           activeTab={adminTab}
-          onSelectTab={setAdminTab}
+          onSelectTab={selectAdminTab}
           onRefresh={refreshAll}
           onLogout={handleLogout}
         >
           {adminTab === "dashboard" && (
-            <AdminDashboard stats={adminStats} onNavigate={setAdminTab} />
+            <AdminDashboard stats={adminStats} onNavigate={selectAdminTab} />
           )}
           {adminTab === "enrollments" && (
             <EnrollmentsPanel

@@ -74,15 +74,15 @@ def seed() -> None:
 
         # 3. Courses
         courses_data = [
-            ("PY101", "Python Programming", "Programming", "Complete Python programming fundamentals with 10 recorded lessons."),
-            ("JAVA101", "Java Programming", "Programming", "Object-oriented Java development."),
-            ("API101", "FastAPI Development", "API Development", "Build fast REST APIs with FastAPI and Pydantic."),
-            ("SQL101", "SQL Fundamentals", "Database", "Relational modeling, joins, and SQL queries."),
-            ("FE101", "ReactJS Development", "Frontend Development", "Component-based frontend apps with React."),
-            ("CLD101", "Cloud Fundamentals", "Cloud", "AWS, Azure, and cloud deployment basics."),
+            ("PY101", "Python Programming", "Programming", "Complete Python programming fundamentals with 10 recorded lessons.", "/courses/python.svg"),
+            ("JAVA101", "Java Programming", "Programming", "Object-oriented Java development.", "/courses/java.svg"),
+            ("API101", "FastAPI Development", "API Development", "Build fast REST APIs with FastAPI and Pydantic.", "/courses/fastapi.svg"),
+            ("SQL101", "SQL Fundamentals", "Database", "Relational modeling, joins, and SQL queries.", "/courses/sql.svg"),
+            ("FE101", "ReactJS Development", "Frontend Development", "Component-based frontend apps with React.", "/courses/react.svg"),
+            ("CLD101", "Cloud Fundamentals", "Cloud", "AWS, Azure, and cloud deployment basics.", "/courses/cloud.svg"),
         ]
         courses: dict[str, Course] = {}
-        for code, name, cat_name, desc in courses_data:
+        for code, name, cat_name, desc, thumb in courses_data:
             c = db.query(Course).filter(Course.code == code).first()
             if not c:
                 c = Course(
@@ -90,10 +90,14 @@ def seed() -> None:
                     name=name,
                     category_id=categories[cat_name].id,
                     description=desc,
+                    thumbnail_url=thumb,
                 )
                 db.add(c)
                 db.commit()
                 db.refresh(c)
+            elif c.thumbnail_url != thumb:
+                c.thumbnail_url = thumb
+                db.commit()
             courses[code] = c
 
         # 4. Python 10 Sample Lessons
@@ -124,7 +128,7 @@ def seed() -> None:
             db.commit()
             db.refresh(prog)
 
-        for order, code in enumerate(["PY101", "API101", "SQL101", "FE101", "CLD101"], start=1):
+        for order, code in enumerate(["PY101", "JAVA101", "API101", "SQL101", "FE101", "CLD101"], start=1):
             c = courses[code]
             if not db.query(ProgramCourse).filter(ProgramCourse.program_id == prog.id, ProgramCourse.course_id == c.id).first():
                 db.add(ProgramCourse(program_id=prog.id, course_id=c.id, sort_order=order))

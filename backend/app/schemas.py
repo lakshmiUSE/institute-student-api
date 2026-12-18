@@ -95,7 +95,7 @@ class LessonCreate(BaseModel):
     title: str = Field(..., min_length=2, max_length=200)
     description: str | None = None
     video_url: str = Field(..., min_length=5, max_length=500)
-    duration_minutes: int = Field(2, ge=1)
+    duration_minutes: int | None = Field(None, ge=1)
     sort_order: int = Field(1, ge=1)
 
 

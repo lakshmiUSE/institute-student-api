@@ -23,7 +23,6 @@ export default function CoursesPanel({
     title: "",
     description: "",
     video_url: "",
-    duration_minutes: "2",
     sort_order: "1",
   });
 
@@ -72,11 +71,12 @@ export default function CoursesPanel({
     if (!contentCourseId) return;
     try {
       await api.createLesson(Number(contentCourseId), {
-        ...lessonForm,
-        duration_minutes: Number(lessonForm.duration_minutes),
+        title: lessonForm.title,
+        description: lessonForm.description || null,
+        video_url: lessonForm.video_url,
         sort_order: Number(lessonForm.sort_order),
       });
-      setLessonForm({ title: "", description: "", video_url: "", duration_minutes: "2", sort_order: String(lessons.length + 2) });
+      setLessonForm({ title: "", description: "", video_url: "", sort_order: String(lessons.length + 2) });
       setLessons(await api.listCourseLessons(contentCourseId));
       onNotice("Lesson added.");
       onRefresh();
@@ -226,15 +226,9 @@ export default function CoursesPanel({
                 <label>Embed Video URL (YouTube / Drive)</label>
                 <input value={lessonForm.video_url} onChange={(e) => setLessonForm({ ...lessonForm, video_url: e.target.value })} placeholder="https://www.youtube.com/embed/..." required />
               </div>
-              <div className="grid-2">
-                <div className="field">
-                  <label>Duration (min)</label>
-                  <input type="number" min="1" value={lessonForm.duration_minutes} onChange={(e) => setLessonForm({ ...lessonForm, duration_minutes: e.target.value })} />
-                </div>
-                <div className="field">
-                  <label>Order</label>
-                  <input type="number" min="1" value={lessonForm.sort_order} onChange={(e) => setLessonForm({ ...lessonForm, sort_order: e.target.value })} />
-                </div>
+              <div className="field">
+                <label>Order</label>
+                <input type="number" min="1" value={lessonForm.sort_order} onChange={(e) => setLessonForm({ ...lessonForm, sort_order: e.target.value })} />
               </div>
               <button type="submit" className="btn">Add Lesson</button>
             </form>

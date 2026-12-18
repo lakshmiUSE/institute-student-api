@@ -30,26 +30,30 @@ def test_full_certification_portal_workflow(client, admin_headers):
     assert unassigned_course.status_code == 201
     java_id = unassigned_course.json()["id"]
 
-    l1 = client.post(
+    l1_res = client.post(
         f"/api/admin/courses/{py_id}/lessons",
         headers=admin_headers,
         json={
             "title": "Intro to Python",
-            "video_url": "https://www.youtube.com/embed/kqtD5dpn9C8",
-            "duration_minutes": 2,
+            "video_url": "https://www.youtube.com/watch?v=kqtD5dpn9C8",
             "sort_order": 1,
         },
-    ).json()["id"]
-    l2 = client.post(
+    )
+    assert l1_res.json()["video_url"] == "https://www.youtube.com/embed/kqtD5dpn9C8"
+    assert l1_res.json()["duration_minutes"] >= 1
+    l1 = l1_res.json()["id"]
+    l2_res = client.post(
         f"/api/admin/courses/{py_id}/lessons",
         headers=admin_headers,
         json={
             "title": "Variables",
-            "video_url": "https://www.youtube.com/embed/cQT33yu9pY8",
+            "video_url": "https://youtu.be/cQT33yu9pY8",
             "duration_minutes": 2,
             "sort_order": 2,
         },
-    ).json()["id"]
+    )
+    assert l2_res.json()["video_url"] == "https://www.youtube.com/embed/cQT33yu9pY8"
+    l2 = l2_res.json()["id"]
 
     prog_res = client.post(
         "/api/admin/programs",

@@ -1,6 +1,38 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 
+function toEmbedUrl(rawUrl) {
+  if (!rawUrl) return "";
+  const url = rawUrl.trim();
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    if (host === "youtu.be") {
+      const id = u.pathname.split("/").filter(Boolean)[0];
+      return id ? `https://www.youtube.com/embed/${id}` : url;
+    }
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      if (u.pathname.startsWith("/embed/")) return url;
+      const v = u.searchParams.get("v");
+      if (v) return `https://www.youtube.com/embed/${v}`;
+      const parts = u.pathname.split("/").filter(Boolean);
+      if ((parts[0] === "shorts" || parts[0] === "live") && parts[1]) {
+        return `https://www.youtube.com/embed/${parts[1]}`;
+      }
+    }
+    if (host === "drive.google.com" && u.pathname.includes("/file/d/")) {
+      const parts = u.pathname.split("/");
+      const idx = parts.indexOf("d");
+      if (idx >= 0 && parts[idx + 1]) {
+        return `https://drive.google.com/file/d/${parts[idx + 1]}/preview`;
+      }
+    }
+  } catch {
+    return url;
+  }
+  return url;
+}
+
 export default function CourseLearningPage({
   courseId,
   onBack,
@@ -95,8 +127,9 @@ export default function CourseLearningPage({
 
             {currentLesson?.video_url && (
               <iframe
+                key={currentLesson.id}
                 className="video-frame"
-                src={currentLesson.video_url}
+                src={toEmbedUrl(currentLesson.video_url)}
                 title={currentLesson.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
